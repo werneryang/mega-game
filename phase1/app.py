@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from freight import HERE, LAB
 from resident import join, plan
 from sim import RULE, advance, create, sha, totals, trading, upgrade
+from society import customize, initialize
 
 
 def pack(obj):
@@ -39,7 +40,7 @@ class Universe:
         if self.db.execute("SELECT 1 FROM saves WHERE id=0").fetchone():
             self.active, self.world = self.read(0)
         else:
-            self.world = advance(create(), 30)
+            self.world = initialize(advance(create(), 30))
             with self.db:
                 self.record("初始世界", self.world)
                 self.record(self.active, self.world, 0)
@@ -66,7 +67,7 @@ class Universe:
         state = unpack(data)
         if state["rule"] not in (1, RULE) or sha(state) != h:
             raise ValueError("存档版本或校验值不匹配")
-        return name.split(" · 盘中 ")[0], upgrade(state)
+        return name.split(" · 盘中 ")[0], initialize(upgrade(state))
 
     def update(self, name, s):
         with self.db:
@@ -111,7 +112,7 @@ class Universe:
         if op in ("open", "order", "cancel", "hour", "close", "release"):
             if m.get("revision") != sha(s):
                 raise ValueError("行情或世界已更新，请刷新后核对")
-            self.update(self.active, trading(deepcopy(s), m))
+            self.update(self.active, initialize(trading(deepcopy(s), m)))
         elif s["live"] and op not in ("pause", "save", "load"):
             raise ValueError("请先在交易所完成收盘")
         elif op in ("join", "plan"):
@@ -120,6 +121,8 @@ class Universe:
             world = deepcopy(s)
             if op == "join":
                 join(world, m)
+                if m.get("custom"):
+                    customize(world["people"][m["id"]], m["custom"])
             else:
                 plan(world, m)
             with self.db:
@@ -140,7 +143,7 @@ class Universe:
                 self.record("手动 · " + self.active, s)
         elif op in ("load", "fresh"):
             if op == "fresh":
-                name, world = "新世界", advance(create(), 30)
+                name, world = "新世界", initialize(advance(create(), 30))
             else:
                 name, world = self.read(int(m["id"]))
             with self.db:

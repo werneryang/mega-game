@@ -1,4 +1,5 @@
 // A role occupies a funded resident slot. Joining never creates money or shares.
+import { traits } from "./society.mjs";
 function number(n, lo, hi) {
   if (!Number.isInteger(n) || n < lo || n > hi) throw Error("请检查角色设定");
   return n;
@@ -15,6 +16,11 @@ export function join(s, m) {
       !/^[A-Za-z0-9一-鿿][A-Za-z0-9一-鿿 ·-]{0,15}$/u.test(c.name)
     )
       throw Error("请检查角色姓名");
+    if (p.mind) {
+      Object.assign(p.mind, { days: 0, memory: [], visits: 0 });
+      for (const [k, [lo, hi]] of Object.entries(traits))
+        p.mind[k] = number(c[k] === undefined ? p.mind[k] : c[k], lo, hi);
+    }
     role.look = {
       hair: number(c.hair, 0, 3),
       skin: number(c.skin, 0, 3),
@@ -96,6 +102,7 @@ export function finishDay(s) {
   log.unshift({
     day: s.day,
     plan,
+    routine: p.mind?.memory[0] ?? null,
     income: p.income,
     spend: p.spend,
     cash: s.cash[id],

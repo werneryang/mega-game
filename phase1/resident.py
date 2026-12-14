@@ -104,6 +104,7 @@ def finish_day(s):
             {
                 "day": s["day"],
                 "plan": role["plan"],
+                "routine": p["mind"]["memory"][0] if "mind" in p else None,
                 "income": p["income"],
                 "spend": p["spend"],
                 "cash": s["cash"][i],

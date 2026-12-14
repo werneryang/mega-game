@@ -1,5 +1,6 @@
-import { join, plan } from "./resident.mjs";
-import { advance, arm, trading } from "./engine.mjs?v=life1";
+import { initialize } from "./society.mjs";
+import { join, plan } from "./resident.mjs?v=mind1";
+import { advance, arm, trading } from "./engine.mjs?v=mind1";
 
 // The live world (key 0) and newly created saves commit atomically. An old tab
 // cannot replace a newer revision written by another tab in this browser.
@@ -52,7 +53,7 @@ export async function start() {
   if (!res.ok) throw Error("无法加载城市数据，请刷新重试");
   const { seed, routes } = await res.json(),
     db = await storage();
-  const fresh = () => advance(structuredClone(seed), 30, routes);
+  const fresh = () => initialize(advance(structuredClone(seed), 30, routes));
   let current = await db.get(0),
     speed = 0,
     last = 0;
@@ -70,6 +71,7 @@ export async function start() {
       if (!current) throw e;
     }
   }
+  initialize(current.world);
   const view = () => ({
     ...current,
     speed,
@@ -182,6 +184,7 @@ export async function start() {
         };
       }
     } else throw Error("未知操作");
+    initialize(next.world);
     await db.write(current.revision, [[0, next], ...writes]);
     current = next;
     return { ...view(), experiment };
@@ -196,6 +199,7 @@ export async function start() {
       } catch (e) {
         speed = 0;
         if (e.message === conflict) current = await db.get(0);
+        initialize(current.world);
         throw e;
       }
     },

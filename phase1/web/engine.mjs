@@ -1,7 +1,8 @@
 // Browser counterpart of sim.py. All transfers are integer cents.
-import { visit, finishDay } from "./resident.mjs";
+import { decide, learn, socialize, wants } from "./society.mjs";
+import { visit, finishDay } from "./resident.mjs?v=mind1";
 import { Random } from "./random.mjs";
-import { execute, instructions, close } from "./exchange.mjs?v=life1";
+import { execute, instructions, close } from "./exchange.mjs?v=mind1";
 
 const names = ["青禾农场", "远桥运输", "晨谷食品", "街角商店", "南岸工坊"];
 const wages = [2850, 2100, 3250, 3600, 2900];
@@ -104,13 +105,16 @@ function step(s, routes, session) {
   const actor = s.role?.id,
     choice = s.role?.plan,
     leave = choice && !choice.work ? actor : -1;
+  const choices = decide(s);
   const payroll = loads.map((load, j) => {
     let n = Math.floor((wages[j] * load) / 100);
-    const staff = leave >= 0 && people[leave].job === j ? 19 : 20;
+    let staff = leave >= 0 && people[leave].job === j ? 19 : 20;
+    if (choices)
+      staff = choices.filter((c, i) => people[i].job === j && c.work).length;
     credit(j, n * staff);
-    n = Math.min(n, Math.floor(cash[100 + j] / staff));
+    n = Math.min(n, Math.floor(cash[100 + j] / Math.max(1, staff)));
     for (let i = j; i < 100; i += 5) {
-      const amount = i === leave ? 0 : n;
+      const amount = (choices ? choices[i].work : i !== leave) ? n : 0;
       pay(100 + j, i, amount, "工资");
       people[i].income = amount;
     }
@@ -139,15 +143,18 @@ function step(s, routes, session) {
     const wealth = cash[i] + sum(p.shares.map((v, j) => v * s.prices[j]));
     const appetite =
       0.14 + (0.49 * p.income) / 3250 + (0.17 * (wealth - 300000)) / 200000;
-    const service =
-      rng.draw() < appetite * (p.spend ? 1 : 0.45) && cash[i] > 65000;
+    const draw = rng.draw();
+    const service = choices
+      ? wants(p.mind, choices[i], draw, cash[i])
+      : draw < appetite * (p.spend ? 1 : 0.45) && cash[i] > 65000;
     if (personal ? personal.service && cash[i] >= 950 : service) {
       pay(i, 104, 950, "服务");
       p.spend += 950;
       services++;
     }
   }
-  visit(s);
+  if (choices) socialize(s, choices);
+  else visit(s);
   debt.forEach((d, j) => {
     const charge = Math.min(cash[100 + j], Math.floor(d / 3000));
     pay(100 + j, 105, charge, "利息");
@@ -192,7 +199,10 @@ function step(s, routes, session) {
     price: s.prices.slice(),
   });
   execute(s, pay, session);
-  if (s.exchange.minute === close) finishDay(s);
+  if (s.exchange.minute === close) {
+    if (choices) learn(s, choices);
+    finishDay(s);
+  }
   if (day % 7 === 0)
     publish(
       "交易所周报",

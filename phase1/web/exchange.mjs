@@ -39,7 +39,7 @@ function plan(s) {
         draw = rng.draw();
       let qty = 1 + rng.below(3);
       if (i === (s.role?.id ?? 0) && s.investor.manual) continue;
-      if (draw > p.risk / 220) {
+      if (draw > (p.mind?.activity ?? p.risk) / 220) {
         p.reason[j] = "观望";
         continue;
       }

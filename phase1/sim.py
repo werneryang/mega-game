@@ -8,6 +8,7 @@ from copy import deepcopy
 from exchange import CLOSE, RESERVE, STOCKS, band, execute
 from freight import generate
 from resident import finish_day, player, visit
+from society import decide, learn, socialize, wants
 
 FIRMS = ["青禾农场", "远桥运输", "晨谷食品", "街角商店", "南岸工坊"]
 ISSUER = [2, 1]
@@ -148,7 +149,7 @@ def market(s, rng, pay, session):
             qty = rng.randint(1, 3)
             if i == player(s) and s["investor"]["manual"]:
                 continue
-            if draw > p["risk"] / 220:
+            if draw > p.get("mind", {}).get("activity", p["risk"]) / 220:
                 p["reason"][j] = "观望"
                 continue
             valuation = bias + jitter + (20 - p["shares"][j]) * 1.5
@@ -237,15 +238,18 @@ def step(s, row, session=None):
     actor = player(s)
     choice = s.get("role", {}).get("plan")
     leave = actor if choice and not choice["work"] else -1
+    choices = decide(s)
     wages = []
     for f, work in enumerate(loads):
         unit = WAGE[f] * work // 100
         staff = 19 if leave >= 0 and people[leave]["job"] == f else 20
+        if choices:
+            staff = sum(choices[i]["work"] for i in range(f, N, 5))
         credit(f, staff * unit)
-        unit = min(unit, cash[100 + f] // staff)
+        unit = min(unit, cash[100 + f] // max(1, staff))
         wages.append(unit * staff)
         for i in range(f, N, 5):
-            amount = 0 if i == leave else unit
+            amount = unit if (choices[i]["work"] if choices else i != leave) else 0
             pay(100 + f, i, amount, "工资")
             people[i]["income"] = amount
     rng = random.Random(s["seed"] * 1000000 + day)
@@ -267,16 +271,20 @@ def step(s, row, session=None):
             sold += 1
         wealth = cash[i] + sum(v * a for v, a in zip(s["prices"], p["shares"]))
         appetite = 0.14 + 0.49 * p["income"] / 3250 + 0.17 * (wealth - 300000) / 200000
-        service = (
-            rng.random() < appetite * (1 if p["spend"] else 0.45) and cash[i] > 65000
-        )
+        draw = rng.random()
+        service = draw < appetite * (1 if p["spend"] else 0.45) and cash[i] > 65000
         if personal:
             service = personal["service"] and cash[i] >= 950
+        elif choices:
+            service = wants(p["mind"], choices[i], draw, cash[i])
         if service:
             pay(i, 104, 950, "服务")
             p["spend"] += 950
             services += 1
-    visit(s)
+    if choices:
+        socialize(s, choices)
+    else:
+        visit(s)
     # The retailer discards unsold food at close.
     for f, debt in enumerate(s["debt"]):
         charge = min(cash[100 + f], debt // 3000)
@@ -347,6 +355,8 @@ def step(s, row, session=None):
             },
         )
         del investor["history"][30:]
+        if choices:
+            learn(s, choices)
         finish_day(s)
     if day % 7 == 0:
         publish(

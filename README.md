@@ -29,6 +29,16 @@ Select **EN** in the city or exchange header to switch to English. Choose **中�
 
 Choose **Create a character** or **Play as a resident**. Your character takes over a funded job in the existing population. In **My room**, save a plan and advance a day to work, shop or visit someone. Switch to **City view** to explore, or **Research** to compare freight scenarios. Load **Before move-in** to choose again.
 
+### 自主生活与决策
+
+从第 30 天初始世界开始，点播放或快进即可观察 100 位居民，无需入住。读取旧存档时会补充个性，旧盘中存档在收盘后补充。网页切到后台或关闭时停止推进。本机服务在播放状态下可以持续运行，重启后暂停。
+
+玩家可设置起始年龄、工作态度、社交性格、消费习惯、学习能力和人生目标。工作累积技能，技能降低体力消耗。休息恢复体力但没有工资。社交缓解孤独，反复拜访同一联系人会增加信任。收支压力和心情影响消费与自动交易。打开居民档案可查看最近 7 天的选择，研究视角显示全市出勤、拜访和心情。每天的手动安排优先，次日恢复自主选择。
+
+采用可复现的规则模型。工作单位和长期目标固定，年龄每 365 天增长一岁，暂未模拟退休、婚育、自由换岗或人口更替。阶段 2 的年度数据保留原模型基线。运行 `.lab/venv/bin/python phase1/test_society.py` 可比对新模型连续 365 天的本机与网页结果，需安装 Node.js 和本机游戏依赖。
+
+Press **Play** or fast-forward without moving in. Each resident balances a long-term goal with energy, finances and social needs. Open a resident profile for seven days of decisions, or **Research** for citywide trends. Custom characters can set their starting age, work ethic, social style, spending habits, learning ability and life goal.
+
 ## 阶段 2 · 证券市场
 
 [交易指南、模拟规则与验收结果](phase2/README.md) · [年度数据](phase2/data/year.csv)

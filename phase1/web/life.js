@@ -86,7 +86,7 @@ function characterForm(custom, slot = 0) {
  <div class="lifeGrid">${lifeSelect("job", L("工作单位", "Employer"), firms.slice(0, 5), 2)}
  ${lifeSelect("home", L("居住社区", "District"), homes, 5)}
  ${lifeSelect("style", L("自动投资策略", "Auto strategy"), styles, 0)}
- ${lifeSelect("risk", L("交易意愿", "Trading activity"), L(["谨慎", "适中", "积极"], ["Low", "Medium", "High"]), 1)}</div>`
+ ${lifeSelect("risk", L("交易意愿", "Trading activity"), L(["谨慎", "适中", "积极"], ["Low", "Medium", "High"]), 1)}</div>${mindForm()}`
     : lifeSelect("slot", L("选择一位市民", "Choose a resident"), list, slot);
   show(
     custom
@@ -155,7 +155,11 @@ function routine(c) {
     .join(" · ");
 }
 function diary(r) {
-  const c = r.plan,
+  const c =
+      r.plan ??
+      (r.routine
+        ? { work: r.routine[2], visit: r.routine[5], food: true }
+        : null),
     service = r.spend % 2500 === 950;
   const entries = [
     c && !c.work
@@ -203,6 +207,7 @@ function room() {
       i,
       "lifeAlt",
     ) +
+    mindPanel(p, true) +
     group(
       L("身边的人", "My contact"),
       btn(
@@ -241,6 +246,7 @@ function study() {
       "",
       "enterMarket",
     ) +
+    societyPanel() +
     group(
       L("工资与消费", "Wages and spending"),
       `<div class="legend"><i></i>${L("工资", "Wages")}<i></i>${L("消费", "Spending")}</div><div class="chart">${chart(
@@ -349,7 +355,12 @@ async function lifeAction(a, i) {
         input.focus();
         return;
       }
+      if (!$("#life-age").reportValidity()) return;
       custom = {
+        age: fieldNumber("age"),
+        ...Object.fromEntries(
+          Object.keys(traitsUI()).map((k) => [k, fieldNumber(k)]),
+        ),
         name,
         ...lookFromForm(),
         home: fieldNumber("home"),
@@ -372,4 +383,182 @@ async function lifeAction(a, i) {
           };
     if (await act("plan", { plan, revision: data.revision })) enterView("room");
   }
+}
+
+function traitsUI() {
+  return {
+    goal: [
+      L("人生目标", "Life goal"),
+      L(
+        ["积累财富", "发展事业", "经营友情", "享受生活"],
+        ["Savings", "Career", "Friendship", "Comfort"],
+      ),
+    ],
+    drive: [
+      L("工作态度", "Work ethic"),
+      L(["随性", "平衡", "勤奋"], ["Relaxed", "Balanced", "Driven"]),
+    ],
+    social: [
+      L("社交性格", "Social style"),
+      L(["内向", "随和", "外向"], ["Quiet", "Easygoing", "Outgoing"]),
+    ],
+    thrift: [
+      L("消费习惯", "Spending"),
+      L(["大方", "适度", "节俭"], ["Generous", "Moderate", "Frugal"]),
+    ],
+    talent: [
+      L("学习能力", "Learning"),
+      L(["慢热", "普通", "敏捷"], ["Gradual", "Steady", "Quick"]),
+    ],
+  };
+}
+function mindForm() {
+  return (
+    '<div class="lifeGrid"><label>' +
+    L("起始年龄", "Starting age") +
+    '<input id="life-age" type="number" min="18" max="85" value="26" required></label>' +
+    Object.entries(traitsUI())
+      .map(([k, [label, options]]) => lifeSelect(k, label, options, 1))
+      .join("") +
+    "</div><p>" +
+    L(
+      "勤奋会推迟休息，外向更常拜访，节俭会减少消费。体力和收支也会改变每天的决定。",
+      "Drive delays rest, outgoing people visit more, and thrift reduces spending. Energy and finances also affect choices.",
+    ) +
+    "</p>"
+  );
+}
+function motivations() {
+  return [
+    ...traitsUI().goal[1],
+    L("恢复体力", "Recovery"),
+    L("手动安排", "Your plan"),
+  ];
+}
+function mindPanel(p, short = false) {
+  const m = p.mind;
+  if (!m) return "";
+  const labels = traitsUI(),
+    reasons = motivations();
+  const latest = m.memory[0];
+  const meters = [
+    ["energy", L("体力", "Energy")],
+    ["mood", L("心情", "Mood")],
+    ["skill", L("技能", "Skill")],
+    ["lonely", L("孤独感", "Loneliness")],
+  ];
+  const bars =
+    '<div class="mindBars">' +
+    meters
+      .map(
+        ([k, label]) =>
+          "<div>" +
+          label +
+          " <b>" +
+          m[k] +
+          '</b><meter max="100" value="' +
+          m[k] +
+          '" aria-label="' +
+          label +
+          '"></meter></div>',
+      )
+      .join("") +
+    "</div>";
+  const summary = latest
+    ? "<p>" +
+      L("今日优先 · ", "Priority · ") +
+      reasons[latest[1]] +
+      " · " +
+      (latest[2] ? L("出勤", "Worked") : L("休息", "Rested")) +
+      "</p>"
+    : "";
+  const header =
+    labels.goal[1][m.goal] +
+    " · " +
+    (m.age + Math.floor(m.days / 365)) +
+    L(" 岁", " yrs");
+  if (short)
+    return group(
+      header,
+      bars + summary,
+      btn("person", L("决策记录", "Decisions"), playerId(), "link"),
+    );
+  return (
+    group(
+      header,
+      bars +
+        summary +
+        "<p>" +
+        ["drive", "social", "thrift", "talent"]
+          .map((k) => labels[k][0] + " · " + labels[k][1][m[k]])
+          .join(" / ") +
+        "</p>" +
+        row(L("财务压力", "Money stress"), m.stress + " / 10") +
+        row(L("联系人信任度", "Contact trust"), m.trust + " / 100") +
+        row(L("累计拜访", "Visits made"), m.visits),
+    ) +
+    group(
+      L("近 7 天的决定", "Decisions · Last 7 days"),
+      m.memory
+        .map(
+          ([d, focus, work, food, service, visit, net]) =>
+            '<div class="lifeEntry"><b>D' +
+            d +
+            "</b><span>" +
+            [
+              reasons[focus],
+              work ? L("上班", "Work") : L("休息", "Rest"),
+              food ? L("买餐", "Meal") : L("未买餐", "No meal"),
+              service && L("工坊", "Workshop"),
+              visit >= 0 && L("拜访 ", "Visit ") + s.people[visit].name,
+              L("工资减消费 ", "Wages less spending ") + money(net),
+            ]
+              .filter(Boolean)
+              .join(" · ") +
+            "</span></div>",
+        )
+        .join("") ||
+        "<p>" +
+          L(
+            "推进一天，查看第一条记录。",
+            "Advance a day for the first entry.",
+          ) +
+          "</p>",
+    )
+  );
+}
+function societyPanel() {
+  const rows = t.filter((r) => r.society).slice(-30);
+  if (!s.people[0].mind) return "";
+  const labels = traitsUI().goal[1];
+  return group(
+    L("居民自主生活", "Resident life"),
+    (rows.length
+      ? row(
+          L("今日出勤 / 拜访", "Working / visits"),
+          last.society.working + " / " + last.society.visits,
+        ) + row(L("平均心情", "Mean mood"), last.society.mood + " / 100")
+      : "") +
+      (rows.length > 1
+        ? '<div class="legend"><i></i>' +
+          L("出勤人数", "Working") +
+          "<i></i>" +
+          L("平均心情", "Mean mood") +
+          '</div><div class="chart">' +
+          chart(
+            rows.map((r) => r.society.working),
+            false,
+            rows.map((r) => r.society.mood),
+            rows[0].day,
+            1,
+          ) +
+          "</div>"
+        : "") +
+      labels
+        .map((label, i) =>
+          row(label, s.people.filter((p) => p.mind.goal === i).length),
+        )
+        .join(""),
+    btn("tab", L("居民档案", "Profiles"), 2, "link"),
+  );
 }
