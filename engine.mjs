@@ -1,8 +1,8 @@
 // Browser counterpart of sim.py. All transfers are integer cents.
 import { decide, learn, socialize, wants } from "./society.mjs";
-import { visit, finishDay } from "./resident.mjs?v=mind1";
+import { visit, finishDay } from "./resident.mjs?v=away1";
 import { Random } from "./random.mjs";
-import { execute, instructions, close } from "./exchange.mjs?v=mind1";
+import { execute, instructions, close } from "./exchange.mjs?v=away1";
 
 const names = ["青禾农场", "远桥运输", "晨谷食品", "街角商店", "南岸工坊"];
 const wages = [2850, 2100, 3250, 3600, 2900];

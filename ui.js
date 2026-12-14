@@ -660,6 +660,10 @@ function render(reset = false) {
     )
     .join("");
   lifeNavigation();
+  if (browserMode) {
+    awayLabel();
+    webGame.then((game) => game.study(detail === "study"));
+  }
   $("#tabs").innerHTML = [
     L("总览", "Overview"),
     L("企业", "Firms"),
@@ -680,7 +684,7 @@ function render(reset = false) {
 }
 const browserMode = !document.documentElement.hasAttribute("data-native");
 const webGame = browserMode
-  ? import("./browser.mjs?v=mind1").then((m) => m.start())
+  ? import("./browser.mjs?v=away1").then((m) => m.start())
   : null;
 async function nativeAction(op, opts) {
   const res = await fetch(
@@ -904,6 +908,20 @@ document.onclick = async (e) => {
     return;
   }
   if (!s) return;
+  if (browserMode && a === "away") {
+    if (await act("pause")) awaySettings();
+    return;
+  }
+  if (browserMode && a === "away-report") return awayReport(i);
+  if (browserMode && a === "away-save") {
+    const minutes = [0, 1, 5, 10, 30, 60, 1440][fieldNumber("minutes")];
+    const goal = s.role ? fieldNumber("policy") - 1 : -1;
+    if (await act("away", { minutes, goal })) {
+      dialog.close();
+      toast(L("离线设置已保存", "Offline settings saved"));
+    }
+    return;
+  }
   if (a.startsWith("life-")) return lifeAction(a, i);
   if (a === "venue") {
     if (b.dataset.i) stock = i;
@@ -1169,7 +1187,11 @@ function switchLanguage() {
 applyLanguage();
 act().then(() => {
   if (data?.speed) speed = data.speed;
-  if (data) firstVisit();
+  if (data?.showReport) {
+    if (s.role) enterView("room");
+    awayReport();
+  } else if (data?.awayError) awayFailure();
+  else if (data) firstVisit();
   if (data?.durable === false)
     toast(
       L(
@@ -1181,3 +1203,38 @@ act().then(() => {
 setInterval(() => {
   if (!busy && data?.speed && !dialog.open) act();
 }, 350);
+
+function awayFailure() {
+  show(
+    L("离线补算未保存", "Offline progress not saved"),
+    "<p>" +
+      L(
+        "原世界未被覆盖。请检查存储空间，或关闭其他标签页后刷新。",
+        "The original world was not overwritten. Check available storage or close other tabs and refresh.",
+      ) +
+      "</p>",
+  );
+}
+if (browserMode) {
+  async function resumeAway() {
+    if (document.hidden || !data) return;
+    if (busy) {
+      setTimeout(resumeAway, 100);
+      return;
+    }
+    const rev = data.revision;
+    const value = await act("resume");
+    if (value?.showReport) awayReport();
+    else if (value?.awayError) awayFailure();
+    else if (value && value.revision !== rev) {
+      dialog.close();
+      $("#venue").close();
+      enterView(s.role ? "room" : "");
+      toast(L("已同步其他标签页的进度", "Updated from another tab"));
+    }
+  }
+  document.addEventListener("visibilitychange", resumeAway);
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) resumeAway();
+  });
+}

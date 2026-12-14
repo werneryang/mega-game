@@ -89,6 +89,7 @@ function matchesResident(p, i, query) {
 
 // Only translate the protocol fields intended for display.
 const messages = {
+  离线前: "Before offline progress",
   入住前: "Before move-in",
   请检查角色设定: "Check the character settings.",
   请检查角色姓名: "Check your character name.",
