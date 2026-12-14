@@ -1,0 +1,20 @@
+{
+  "test_get_transacted_volume": {
+    "default": "assertion_failed",
+    "fixture_only_without_self_trade_prevention": "pass"
+  },
+  "test_handle_matching_limit_orders": {
+    "default": "assertion_failed",
+    "fixture_only_without_self_trade_prevention": "pass"
+  },
+  "test_crossing_replacement_generates_execution_then_replaced": {
+    "default": "assertion_failed",
+    "fixture_only_without_self_trade_prevention": "pass"
+  },
+  "test_agent_with_equity_curve": {
+    "default": "assertion_failed",
+    "std": 1.140131957905699e-11,
+    "floor": 1e-09,
+    "sharpe": null
+  }
+}

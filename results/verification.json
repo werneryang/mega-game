@@ -1,0 +1,681 @@
+{
+  "openttd": "15.3 macOS universal",
+  "opengfx": "8.0",
+  "abides": "1a7218a12189c8bbcc46f49f97da8c448cb4e823",
+  "python": "3.12.13",
+  "upstream_agent_error": "'ImpactOrderAgent' object has no attribute 'get_wake_frequency'",
+  "cutoff_probe": {
+    "requested": 1000500000,
+    "actual": 1001000000,
+    "seller": "DONE"
+  },
+  "boundary": {
+    "interrupted_before_order": true,
+    "actual_ns": 1000500000,
+    "resumed_portfolios_match": true
+  },
+  "scaling": [
+    {
+      "traders": 10,
+      "shares_transferred": 5,
+      "seconds": 0.0771,
+      "peak_MiB": 124.12
+    },
+    {
+      "traders": 100,
+      "shares_transferred": 50,
+      "seconds": 0.1187,
+      "peak_MiB": 124.94
+    },
+    {
+      "traders": 1000,
+      "shares_transferred": 500,
+      "seconds": 2.7298,
+      "peak_MiB": 135.0
+    }
+  ],
+  "city": [
+    {
+      "map_side": 128,
+      "seed": 42,
+      "ticks": 33000,
+      "days": 445,
+      "first": {
+        "day": 712223,
+        "population": 8704,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "final": {
+        "day": 712668,
+        "population": 9461,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "sha256": "91c462de7d1a67f561f56f6fdcaa2b6c59ec2f4334ae8e4279352a6ccca03436",
+      "seconds": 2.432,
+      "peak_MiB": 32.7
+    },
+    {
+      "map_side": 128,
+      "seed": 42,
+      "ticks": 33000,
+      "days": 445,
+      "first": {
+        "day": 712223,
+        "population": 8704,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "final": {
+        "day": 712668,
+        "population": 9461,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "sha256": "91c462de7d1a67f561f56f6fdcaa2b6c59ec2f4334ae8e4279352a6ccca03436",
+      "seconds": 2.424,
+      "peak_MiB": 32.81
+    },
+    {
+      "map_side": 128,
+      "seed": 43,
+      "ticks": 33000,
+      "days": 445,
+      "first": {
+        "day": 712223,
+        "population": 6199,
+        "towns": 11,
+        "sites": 13,
+        "site": 10,
+        "cargo": 6,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "final": {
+        "day": 712668,
+        "population": 6890,
+        "towns": 11,
+        "sites": 13,
+        "site": 10,
+        "cargo": 6,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "sha256": "68d032ed0ed1e3a9bfc2910dc7beed3660924679c69c681aeedebc3024475927",
+      "seconds": 2.403,
+      "peak_MiB": 33.11
+    },
+    {
+      "map_side": 256,
+      "seed": 42,
+      "ticks": 27500,
+      "days": 371,
+      "first": {
+        "day": 712223,
+        "population": 15431,
+        "towns": 22,
+        "sites": 47,
+        "site": 46,
+        "cargo": 7,
+        "output": 104,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "final": {
+        "day": 712594,
+        "population": 17505,
+        "towns": 22,
+        "sites": 47,
+        "site": 46,
+        "cargo": 7,
+        "output": 70,
+        "level": 8,
+        "last": 0,
+        "balance0": -1
+      },
+      "sha256": "0661e29fe4e8cc0164c1f05fe5af8f181b1cbc3e2afe5719d4ccd597fc3e2749",
+      "seconds": 2.164,
+      "peak_MiB": 33.05
+    },
+    {
+      "map_side": 512,
+      "seed": 42,
+      "ticks": 27500,
+      "days": 371,
+      "first": {
+        "day": 712223,
+        "population": 77454,
+        "towns": 94,
+        "sites": 218,
+        "site": 217,
+        "cargo": 3,
+        "output": 96,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "final": {
+        "day": 712594,
+        "population": 83629,
+        "towns": 94,
+        "sites": 219,
+        "site": 217,
+        "cargo": 3,
+        "output": 96,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "sha256": "28bc4b08918067a865dc34977156ab50a4ca1664dc6e227fb2c250f597f6e3ca",
+      "seconds": 2.71,
+      "peak_MiB": 35.28
+    }
+  ],
+  "continuity": {
+    "warm": {
+      "map_side": 128,
+      "seed": 42,
+      "ticks": 5300,
+      "days": 71,
+      "first": {
+        "day": 712223,
+        "population": 8704,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "final": {
+        "day": 712294,
+        "population": 9478,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": -1
+      },
+      "sha256": "28892f505b6a8da896762511de19c62e868cec6cd68b67dbd84a47e41b490674",
+      "seconds": 0.567,
+      "peak_MiB": 37.58
+    },
+    "restored": {
+      "map_side": 128,
+      "seed": 42,
+      "ticks": 27500,
+      "days": 372,
+      "first": {
+        "day": 712294,
+        "population": 9478,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": 100000
+      },
+      "final": {
+        "day": 712666,
+        "population": 9467,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 0,
+        "balance0": 97700
+      },
+      "sha256": "d1b6745ea0bb4d2de848796624298f048a37fb141b70cdc98147b2eebed386fe",
+      "seconds": 2.005,
+      "peak_MiB": 32.77
+    },
+    "days_compared": 372,
+    "identical_repeat_load": true,
+    "uninterrupted_equals_load": false,
+    "mismatches": {
+      "day": 0,
+      "population": 353,
+      "towns": 0,
+      "sites": 0,
+      "site": 0,
+      "cargo": 0,
+      "output": 0,
+      "level": 0,
+      "last": 0,
+      "balance0": 372
+    },
+    "first_diff": {
+      "population": [
+        712314,
+        9383,
+        9478
+      ],
+      "balance0": [
+        712295,
+        -1,
+        100000
+      ]
+    }
+  },
+  "normalized": {
+    "first_balance": 100000,
+    "matched_days": 372,
+    "daily_sha256": "24a59175c3b647c1d220d810ca42684242768fe3af1bcf3ee0a175a22dbb0672"
+  },
+  "company_probe": [
+    {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "read",
+      "tick": 13,
+      "towns": 9
+    },
+    {
+      "balance0": 99931,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "cash",
+      "tick": 15,
+      "towns": 9
+    },
+    {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "cash",
+      "tick": 17,
+      "towns": 9
+    }
+  ],
+  "pause": [
+    {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "read",
+      "tick": 13,
+      "towns": 9
+    },
+    {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "read",
+      "tick": 19,
+      "towns": 9
+    }
+  ],
+  "base_save_sha256": "60e4210796f07caaebeb4562e692cb592ef6f0782f5fb4187b504e69155a1730",
+  "control": {
+    "input": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "read",
+      "tick": 13,
+      "towns": 9
+    },
+    "market": {
+      "ask": 10080,
+      "bid": 10076,
+      "filled": 0,
+      "transfer_cents": 0,
+      "seller": {
+        "CASH": 201800,
+        "MU": 10
+      },
+      "buyer": {
+        "CASH": 201800
+      }
+    },
+    "write": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 1,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "applied",
+      "tick": 17,
+      "towns": 9
+    },
+    "after_restart": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 1,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "stale",
+      "tick": 13,
+      "towns": 9
+    },
+    "run": {
+      "map_side": 128,
+      "seed": 42,
+      "ticks": 27500,
+      "days": 372,
+      "first": {
+        "day": 712294,
+        "population": 9460,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 1,
+        "balance0": 99808
+      },
+      "final": {
+        "day": 712666,
+        "population": 9452,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 16,
+        "last": 1,
+        "balance0": 97508
+      },
+      "sha256": "7c05cc483a44cfa474aea7f8de12536cbc09c9d3c24c51555d04c6e1733ecc69",
+      "seconds": 2.047,
+      "peak_MiB": 32.73
+    },
+    "rejected": [
+      "level 129",
+      "sequence gap",
+      "stale before and after restart"
+    ]
+  },
+  "treatment": {
+    "input": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "read",
+      "tick": 13,
+      "towns": 9
+    },
+    "market": {
+      "ask": 10080,
+      "bid": 10081,
+      "filled": 6,
+      "transfer_cents": 60480,
+      "seller": {
+        "CASH": 262280,
+        "MU": 4
+      },
+      "buyer": {
+        "CASH": 141320,
+        "MU": 6
+      }
+    },
+    "write": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 1,
+      "level": 32,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "applied",
+      "tick": 17,
+      "towns": 9
+    },
+    "after_restart": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 1,
+      "level": 32,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "stale",
+      "tick": 13,
+      "towns": 9
+    },
+    "run": {
+      "map_side": 128,
+      "seed": 42,
+      "ticks": 27500,
+      "days": 372,
+      "first": {
+        "day": 712294,
+        "population": 9460,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 32,
+        "last": 1,
+        "balance0": 99808
+      },
+      "final": {
+        "day": 712666,
+        "population": 9452,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 160,
+        "level": 32,
+        "last": 1,
+        "balance0": 97508
+      },
+      "sha256": "ec00f6f7e79d63d81ab3240e9d5e33f191cbca13281d4d8eddf944942e86629b",
+      "seconds": 2.033,
+      "peak_MiB": 32.8
+    },
+    "rejected": [
+      "level 129",
+      "sequence gap",
+      "stale before and after restart"
+    ]
+  },
+  "repeat": {
+    "input": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 0,
+      "level": 16,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "read",
+      "tick": 13,
+      "towns": 9
+    },
+    "market": {
+      "ask": 10080,
+      "bid": 10081,
+      "filled": 6,
+      "transfer_cents": 60480,
+      "seller": {
+        "CASH": 262280,
+        "MU": 4
+      },
+      "buyer": {
+        "CASH": 141320,
+        "MU": 6
+      }
+    },
+    "write": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 1,
+      "level": 32,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "applied",
+      "tick": 17,
+      "towns": 9
+    },
+    "after_restart": {
+      "balance0": 99808,
+      "cargo": 8,
+      "day": 712294,
+      "last": 1,
+      "level": 32,
+      "output": 80,
+      "paused": true,
+      "population": 9460,
+      "site": 9,
+      "sites": 13,
+      "status": "stale",
+      "tick": 13,
+      "towns": 9
+    },
+    "run": {
+      "map_side": 128,
+      "seed": 42,
+      "ticks": 27500,
+      "days": 372,
+      "first": {
+        "day": 712294,
+        "population": 9460,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 80,
+        "level": 32,
+        "last": 1,
+        "balance0": 99808
+      },
+      "final": {
+        "day": 712666,
+        "population": 9452,
+        "towns": 9,
+        "sites": 13,
+        "site": 9,
+        "cargo": 8,
+        "output": 160,
+        "level": 32,
+        "last": 1,
+        "balance0": 97508
+      },
+      "sha256": "ec00f6f7e79d63d81ab3240e9d5e33f191cbca13281d4d8eddf944942e86629b",
+      "seconds": 2.034,
+      "peak_MiB": 32.83
+    },
+    "rejected": [
+      "level 129",
+      "sequence gap",
+      "stale before and after restart"
+    ]
+  },
+  "first_different_output_day": 712313
+}
