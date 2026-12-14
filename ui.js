@@ -339,7 +339,15 @@ function pane() {
       row(L("贷款余额", "Loan balance"), money(f.debt)) +
       row(L("当日营收", "Revenue today"), money(f.rev)) +
       row(L("当日工资", "Payroll today"), money(f.payroll)) +
-      row(L("出勤比例", "Attendance"), f.work + "%") +
+      row(L("排班比例", "Shift load"), f.work + "%") +
+      (last.society
+        ? row(
+            L("今日出勤", "At work"),
+            s.people.filter(
+              (p) => p.job === id && (p.mind.memory[0]?.[2] ?? p.income > 0),
+            ).length + " / 20",
+          )
+        : "") +
       row(L("当日利润", "Profit today"), money(f.profit)) +
       group(
         L("近 30 日利润", "Profit · 30 days"),
@@ -397,6 +405,7 @@ function pane() {
               id,
               "enterMarket",
             )) +
+      mindPanel(p) +
       row(L("社区", "District"), homes[p.home]) +
       row(L("工作", "Employer"), firms[p.job]) +
       row(L("今日工资", "Wages"), money(p.income)) +
@@ -671,7 +680,7 @@ function render(reset = false) {
 }
 const browserMode = !document.documentElement.hasAttribute("data-native");
 const webGame = browserMode
-  ? import("./browser.mjs?v=life1").then((m) => m.start())
+  ? import("./browser.mjs?v=mind1").then((m) => m.start())
   : null;
 async function nativeAction(op, opts) {
   const res = await fetch(
