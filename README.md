@@ -8,7 +8,7 @@ No installation or account needed. Choose **EN** in the header. Try trading a sh
 
 Each browser profile has its own world. Saves stay in that browser and are lost if you clear site data. The web game uses a JavaScript order book and recorded freight routes. The native version runs ABIDES-NG and OpenTTD.
 
-每个浏览器配置文件独立存档。关闭页面会停止模拟，清除网站数据会删除存档。网页版使用浏览器撮合与预生成的运输数据。[网页版与本机版的区别和验证方法](phase2/WEB.md)
+每个浏览器配置文件独立存档。关闭网页后，下次返回按离开时长补算。清除网站数据会删除存档。网页版使用浏览器撮合与预生成的运输数据。[网页版与本机版的区别和验证方法](phase2/WEB.md)
 
 
 河湾市是一个可以自主运行的二维经济模拟原型。100 名居民在 5 家企业工作、消费和买卖股票。OpenTTD 模拟粮食运输，ABIDES-NG 事件内核调度交易所和投资者。你可以从同一天分出两个世界，观察车队停运如何影响企业利润、居民收入和股价。
@@ -18,6 +18,12 @@ Each browser profile has its own world. Saves stay in that browser and are lost 
 **中文 / English**　点击城市或交易所顶部的「EN」切换到英文，点「中文」切回。浏览器会记住选择。居民支持中文和拼音搜索。
 
 Select **EN** in the city or exchange header to switch to English. Choose **中文** to switch back. The preference stays in your browser. You can search for residents using Chinese characters or pinyin.
+
+## 离线演化 · Offline progress
+
+点网页版顶部的齿轮设置离线速度和个人策略。在同一浏览器返回时，默认每离开 10 分钟模拟一天，最多 1,008 天。回归报告包含个人出勤、收支、股票盈亏、技能和心情变化，以及全市统计和逐日记录。读档或做实验后需手动重新开启。研究视角和未收盘交易暂停补算。可在世界菜单读取「离线前」存档。
+
+Use the gear at the top of the web game to adjust or disable offline progress. On return, the same browser simulates one day per 10 minutes away by default, up to 1,008 days. Check the report or restore the pre-offline save from the world menu. Research and live trading pause catch-up. Re-enable it after loading a save or running experiments.
 
 ## 居民生活 · Resident life
 
@@ -31,7 +37,7 @@ Choose **Create a character** or **Play as a resident**. Your character takes ov
 
 ### 自主生活与决策
 
-从第 30 天初始世界开始，点播放或快进即可观察 100 位居民，无需入住。读取旧存档时会补充个性，旧盘中存档在收盘后补充。网页切到后台或关闭时停止推进。本机服务在播放状态下可以持续运行，重启后暂停。
+从第 30 天初始世界开始，点播放或快进即可观察 100 位居民，无需入住。读取旧存档时会补充个性，旧盘中存档在收盘后补充。网页切到后台或关闭时停止实时计算，回来后按离线设置补算。本机服务在播放状态下可以持续运行，重启后暂停。
 
 玩家可设置起始年龄、工作态度、社交性格、消费习惯、学习能力和人生目标。工作累积技能，技能降低体力消耗。休息恢复体力但没有工资。社交缓解孤独，反复拜访同一联系人会增加信任。收支压力和心情影响消费与自动交易。打开居民档案可查看最近 7 天的选择，研究视角显示全市出勤、拜访和心情。每天的手动安排优先，次日恢复自主选择。
 

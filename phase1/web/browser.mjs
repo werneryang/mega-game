@@ -1,6 +1,7 @@
+import { defaultAway, elapsed, settings, simulateAway } from "./offline.mjs";
 import { initialize } from "./society.mjs";
-import { join, plan } from "./resident.mjs?v=mind1";
-import { advance, arm, trading } from "./engine.mjs?v=mind1";
+import { join, plan } from "./resident.mjs?v=away1";
+import { advance, arm, trading } from "./engine.mjs?v=away1";
 
 // The live world (key 0) and newly created saves commit atomically. An old tab
 // cannot replace a newer revision written by another tab in this browser.
@@ -72,13 +73,119 @@ export async function start() {
     }
   }
   initialize(current.world);
+  // An installation with a new database must not inherit another world's clock.
+  if (!current.origin) {
+    const upgraded = {
+      ...current,
+      origin: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
+      revision: current.revision + 1,
+    };
+    try {
+      await db.write(current.revision, [[0, upgraded]]);
+      current = upgraded;
+    } catch (e) {
+      const saved = await db.get(0);
+      if (!saved?.origin) throw e;
+      current = saved;
+      initialize(current.world);
+    }
+  }
+  // Use synchronous lifecycle markers. IndexedDB commits may be interrupted on page exit.
+  const key = "riverbend.away.v1";
+  let carry = 0,
+    studying = false,
+    ready = false,
+    clockOK = db.durable;
+  const prefs = () => current.away ?? defaultAway;
+  function marker() {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch {
+      clockOK = false;
+      return null;
+    }
+  }
+  function stamp() {
+    if (!ready || !clockOK) return;
+    const previous = marker();
+    if (previous?.rev > current.revision && previous?.origin === current.origin)
+      return;
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          rev: current.revision,
+          origin: current.origin,
+          time: Date.now(),
+          carry,
+          blocked: studying || !!current.world.live || !prefs().minutes,
+        }),
+      );
+    } catch {
+      clockOK = false;
+    }
+  }
+  function leave() {
+    stamp();
+    ready = false;
+  }
+  window.addEventListener("pagehide", leave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) leave();
+  });
+  setInterval(() => {
+    if (!document.hidden) stamp();
+  }, 10000);
+  async function resume() {
+    if (document.hidden || ready) return view();
+    const stored = await db.get(0);
+    if (stored && stored.revision !== current.revision) {
+      current = stored;
+      initialize(current.world);
+    }
+    const mark = marker();
+    const period = elapsed(
+      mark?.origin === current.origin ? mark : null,
+      current.revision,
+      prefs().minutes,
+      Date.now(),
+    );
+    carry = period.carry;
+    let result;
+    if (clockOK && period.days && !current.world.live && !studying) {
+      speed = 0;
+      try {
+        result = await dispatch({ op: "catchup", period });
+      } catch (error) {
+        const saved = await db.get(0);
+        if (saved) {
+          current = saved;
+          initialize(current.world);
+        }
+        carry = 0;
+        result =
+          error.message === conflict &&
+          saved?.report?.backup === saved?.saves[0]?.id &&
+          saved?.report
+            ? { ...view(), showReport: true }
+            : { ...view(), awayError: error.message };
+      }
+    }
+    ready = true;
+    stamp();
+    if (document.hidden) ready = false;
+    return result ?? view();
+  }
   const view = () => ({
+    clockOK,
+    away: prefs(),
     ...current,
     speed,
     durable: db.durable,
     world: { ...current.world, tape: current.world.tape.slice(-90) },
   });
   async function dispatch(m) {
+    if (m.op === "resume" || (!m.op && !ready)) return resume();
     if (!m.op) {
       if (!speed || document.hidden) {
         last = performance.now();
@@ -125,10 +232,18 @@ export async function start() {
       writes.push([id, w]);
       return id;
     }
-    let experiment;
+    let experiment,
+      showReport = false;
     if (["open", "order", "cancel", "hour", "close", "release"].includes(op)) {
       if (m.revision !== current.revision) throw Error(conflict);
       next.world = trading(structuredClone(old), m, routes);
+    } else if (op === "away") {
+      next.away = settings(m.minutes, m.goal);
+    } else if (op === "catchup") {
+      const result = await simulateAway(old, routes, m.period, prefs().goal);
+      next.world = result.world;
+      next.report = { ...result.report, backup: save("离线前", old) };
+      showReport = true;
     } else if (old.live && !["save", "load"].includes(op))
       throw Error("请先在交易所完成收盘");
     else if (op === "join" || op === "plan") {
@@ -184,15 +299,30 @@ export async function start() {
         };
       }
     } else throw Error("未知操作");
+    if (["fresh", "load", "intervene", "join"].includes(op)) next.report = null;
+    if (["load", "intervene", "experiment"].includes(op))
+      next.away = { ...prefs(), minutes: 0 };
+    if (op === "fresh") next.away = { ...prefs(), goal: -1 };
     initialize(next.world);
     await db.write(current.revision, [[0, next], ...writes]);
     current = next;
-    return { ...view(), experiment };
+    if (
+      ["fresh", "load", "intervene", "experiment", "away", "join"].includes(op)
+    )
+      carry = 0;
+    stamp();
+    return { ...view(), experiment, showReport };
   }
   document.addEventListener("visibilitychange", () => {
     last = performance.now();
   });
   return {
+    study(on) {
+      if (on !== studying) {
+        studying = on;
+        stamp();
+      }
+    },
     async action(m) {
       try {
         return await dispatch(m);

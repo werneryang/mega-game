@@ -195,6 +195,9 @@ function room() {
       ),
     ) +
     roomArt(r) +
+    (browserMode
+      ? btn("away", L("离线设置与报告", "Offline settings & report"), 0, "link")
+      : "") +
     `<div class="space">${btn("firm", homes[p.home] + " · " + firms[p.job] + " ›", p.job, "link")}<b>${L("现金 ", "Cash ")}${money(s.cash[i])}</b></div>
  <div class="lifePlan"><div class="space"><b>${L("第 " + (s.day + 1) + " 天", "Day " + (s.day + 1))}</b>${s.live ? chip(L("盘中交易", "Trading")) : btn("life-plan", L("安排日程", "Plan day"), "", "link")}</div>${routine(r.plan)}
  <div class="lifeGrid">${btn(s.live ? "venue" : "next", s.live ? L("返回交易所", "Trading") : L("过一天", "Next day"), "", "enterMarket")}${s.live ? btn("save", L("存档", "Save"), "", "lifeAlt") : btn("venue", L("买卖股票", "Trade"), "", "lifeAlt")}</div></div>` +
@@ -246,6 +249,14 @@ function study() {
       "",
       "enterMarket",
     ) +
+    (browserMode
+      ? btn(
+          "away",
+          L("离线暂停 · 设置与报告", "Offline paused · Settings & report"),
+          0,
+          "link",
+        )
+      : "") +
     societyPanel() +
     group(
       L("工资与消费", "Wages and spending"),
@@ -561,4 +572,218 @@ function societyPanel() {
         .join(""),
     btn("tab", L("居民档案", "Profiles"), 2, "link"),
   );
+}
+
+// Browser-only offline controls. Reports contain settled values, not forecasts.
+function awayLabel() {
+  if (!browserMode) return;
+  const paused =
+    detail === "study" || s.live || !data.clockOK || !data.away.minutes;
+  $("#directoryInfo").textContent =
+    (data.report ? L("报告 · ", "Report · ") : "") +
+    (paused
+      ? L("离线暂停", "Offline paused")
+      : L(
+          "离线 " + data.away.minutes + " 分钟/天",
+          "Offline " + data.away.minutes + "m/day",
+        )) +
+    " ⚙";
+}
+function awaySettings() {
+  const a = data.away;
+  const rates = [0, 1, 5, 10, 30, 60, 1440];
+  const blocked = detail === "study" || s.live;
+  show(
+    L("离线演化", "Offline progress"),
+    '<div class="lifeForm">' +
+      (data.report
+        ? btn(
+            "away-report",
+            L("查看上次离线报告", "Last offline report"),
+            0,
+            "enterMarket",
+          )
+        : "") +
+      "<p>" +
+      L(
+        "进度保存在此浏览器。切到后台或关闭网页后，下次回来按离开时间逐日补算。播放键只控制前台。",
+        "Saves stay in this browser. On return, the game simulates the time spent away, day by day. Play controls only the foreground.",
+      ) +
+      "</p>" +
+      (blocked
+        ? '<div class="notice">' +
+          L(
+            "研究视角和盘中交易期间，离线演化暂停。",
+            "Offline progress pauses in Research and during live trading.",
+          ) +
+          "</div>"
+        : "") +
+      lifeSelect(
+        "minutes",
+        L("现实多久等于游戏一天", "Real time per game day"),
+        rates.map((n) =>
+          n ? n + L(" 分钟", " min") : L("关闭离线演化", "Off"),
+        ),
+        rates.indexOf(a.minutes),
+      ) +
+      (s.role
+        ? lifeSelect(
+            "policy",
+            L("我的离线策略", "My offline priority"),
+            [L("遵循原有目标", "Use my usual goal"), ...traitsUI().goal[1]],
+            a.goal + 1,
+          ) +
+          "<p>" +
+          L(
+            "优先执行已保存的单日日程，再按离线目标自主生活。返回后恢复原目标。手动交易账户不会自动下单。",
+            "Saved plans come first. This priority applies only while away. Manual accounts place no automatic orders.",
+          ) +
+          "</p>"
+        : "") +
+      "<p>" +
+      L(
+        "一次最多补算 1,008 天，超出部分略过。补算前自动存档。读档或运行实验后默认关闭，请按需重新开启。",
+        "Up to 1,008 days per return. Excess time is skipped. A backup is created first. Loading a save or running an experiment turns offline progress off.",
+      ) +
+      "</p>" +
+      (data.clockOK
+        ? btn("away-save", L("保存设置", "Save settings"), 0, "enterMarket")
+        : "<p>" +
+          L(
+            "浏览器存储不可用，离线演化已停用。",
+            "Storage unavailable. Offline progress disabled.",
+          ) +
+          "</p>") +
+      "</div>",
+  );
+}
+function awayReport(offset = 0) {
+  const r = data.report,
+    p = r.person;
+  const signed = (v, fmt = String) => (v > 0 ? "+" : "") + fmt(v);
+  const from = r.start + 1,
+    to = r.start + r.days;
+  const mins = Math.floor(r.ms / 60000);
+  const hours = Math.floor(mins / 60);
+  const time =
+    (hours ? hours + L(" 小时 ", " hr ") : "") +
+    (mins % 60) +
+    L(" 分钟", " min");
+  const today = r.daily.slice(offset, offset + 7);
+  show(
+    L(
+      "欢迎回来，" + (p ? s.people[playerId()].name : "河湾市观察员"),
+      "Welcome back" + (p ? ", " + s.people[playerId()].name : ""),
+    ),
+    '<div class="notice">' +
+      L("本次离开 ", "Away for ") +
+      time +
+      " · " +
+      L("补算 ", "Simulated ") +
+      r.days +
+      L(" 天", " days") +
+      " · D" +
+      from +
+      " – D" +
+      to +
+      (r.capped
+        ? "<br>" +
+          L(
+            "已达上限，额外时间已跳过。",
+            "Limit reached. Additional time skipped.",
+          )
+        : "") +
+      "</div>" +
+      (p
+        ? group(
+            L("我的生活", "My life"),
+            row(
+              L("出勤 / 休息", "Work / rest"),
+              p.work + " / " + (r.days - p.work),
+            ) +
+              row(
+                L("工资 / 消费", "Wages / spending"),
+                money(p.income) + " / " + money(p.spend),
+              ) +
+              row(
+                L("股票买卖净现金流", "Net trading cash flow"),
+                signed(p.cash - p.income + p.spend, money),
+              ) +
+              row(L("现金变化", "Cash change"), signed(p.cash, money)) +
+              row(
+                L("股票盈亏（含浮动）", "Stock P&L incl. unrealized"),
+                signed(p.pnl, money),
+              ) +
+              row(
+                L("成交 / 拜访次数", "Fills / visits"),
+                p.fills + " / " + p.visits,
+              ) +
+              row(
+                L("技能 / 心情变化", "Skill / mood change"),
+                signed(p.skill) + " / " + signed(p.mood),
+              ),
+            chip(
+              r.goal < 0
+                ? L("原有目标", "Usual goal")
+                : traitsUI().goal[1][r.goal],
+            ),
+          )
+        : "") +
+      group(
+        L("城市变化", "Across Riverbend"),
+        row(
+          L("工资总额 / 消费总额", "Total wages / spending"),
+          money(r.wages) + " / " + money(r.spend),
+        ) +
+          row(
+            L("停运 / 供餐不足天数", "Shutdown / shortage days"),
+            r.halted + " / " + r.short,
+          ) +
+          row(L("居民拜访", "Resident visits"), r.visits) +
+          codes
+            .map((code, j) =>
+              row(code, px(r.prices[j]) + " → " + px(r.endPrices[j])),
+            )
+            .join("") +
+          r.news
+            .map((n) => "<p>D" + n.day + " · " + displayText(n.title) + "</p>")
+            .join(""),
+      ) +
+      group(
+        L("城市日报", "Daily city log"),
+        "<table><tr>" +
+          L(
+            "<th>日期</th><th>出勤</th><th>心情</th><th>库存</th><th>拜访</th>",
+            "<th>Day</th><th>Work</th><th>Mood</th><th>Stock</th><th>Visits</th>",
+          ) +
+          "</tr>" +
+          today
+            .map(
+              (line) =>
+                "<tr>" +
+                line.map((x) => "<td>" + x + "</td>").join("") +
+                "</tr>",
+            )
+            .join("") +
+          '</table><div class="space">' +
+          (offset + 7 < r.days
+            ? btn("away-report", L("更早", "Earlier"), offset + 7, "link")
+            : "") +
+          (offset
+            ? btn("away-report", L("较新", "Later"), offset - 7, "link")
+            : "") +
+          "</div>",
+      ) +
+      "<p>" +
+      L(
+        "离线前的世界已保存，可从世界菜单读取。",
+        "Load the pre-offline backup from the world menu.",
+      ) +
+      " #" +
+      r.backup +
+      "</p>" +
+      btn("close", L("继续生活", "Continue"), 0, "enterMarket") +
+      btn("away", L("离线设置", "Offline settings"), 0, "lifeAlt"),
+  );
+  if (offset) dialog.querySelector("table").scrollIntoView({ block: "center" });
 }

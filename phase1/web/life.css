@@ -202,3 +202,18 @@
   background: var(--paper);
   border-top: 1px solid var(--line);
 }
+#directoryInfo {
+  font-size: 12px;
+  background: #ffffff14;
+  color: #d2ffdc;
+  padding: 4px 8px;
+}
+#directoryInfo:hover {
+  background: #ffffff26;
+}
+@media (max-width: 380px) {
+  #directoryInfo {
+    font-size: 11px;
+    padding: 4px;
+  }
+}
