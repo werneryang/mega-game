@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>市场宇宙 · 河湾市</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./market.css" />
   </head>
   <body>
     <header>
@@ -18,9 +19,18 @@
           <path d="M22 9l6-3v14l-6 3z" fill="#70c998" />
           <path d="M25 24V14l5-3 6 3v10l-6 3z" fill="#f5cd70" />
         </svg>
-        <div>市场宇宙<small>MARKET UNIVERSE</small></div>
+        <div id="brandName">市场宇宙<small>MARKET UNIVERSE</small></div>
       </div>
       <button data-act="saves" class="world" id="world"></button>
+      <button
+        id="language"
+        type="button"
+        data-act="language"
+        title="Switch to English"
+        aria-label="Switch to English"
+      >
+        EN
+      </button>
       <div class="time">
         <span id="day"></span
         ><button
@@ -39,6 +49,7 @@
         ><button data-act="jump" title="快速推进" id="jump">+7 天</button>
       </div>
       <div class="actions">
+        <button class="venueBtn" data-act="venue">交易所</button>
         <button data-act="save" id="save">存档</button
         ><button data-act="experiment" class="primary" id="experiment">
           平行实验
@@ -50,7 +61,10 @@
         <canvas id="city"></canvas>
         <div id="labels"></div>
         <div class="place glass">
-          <div class="cityName">河湾市</div>
+          <div class="space">
+            <div class="cityName">河湾市</div>
+            <button data-act="guide" id="guide" hidden></button>
+          </div>
           <div id="status"></div>
         </div>
         <div class="zoom glass">
@@ -70,9 +84,12 @@
         <div id="panel"></div>
       </aside>
     </main>
+    <dialog id="venue" aria-label="河湾证券交易所"></dialog>
     <dialog id="dialog"></dialog>
     <div id="toast" role="status"></div>
-    <script src="/map.js"></script>
-    <script src="/ui.js"></script>
+    <script src="./locale.js"></script>
+    <script src="./map.js"></script>
+    <script src="./ui.js"></script>
+    <script src="./market.js"></script>
   </body>
 </html>

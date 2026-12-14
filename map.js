@@ -453,12 +453,12 @@ const city = (() => {
   terrain();
   g = view.getContext("2d");
   const poi = [
-    [-5, 0, "青禾农场", "#69ac42", 78],
-    [0, 0, "远桥运输", "#e39b38", 67],
-    [0, -5, "晨谷食品", "#df6a4d", 102],
-    [0, 5, "街角商店", "#e47661", 70],
-    [5, 0, "南岸工坊", "#4894a3", 82],
-    [5, 5, "河湾银行", "#8173bc", 82],
+    [-5, 0, "#69ac42", 78],
+    [0, 0, "#e39b38", 67],
+    [0, -5, "#df6a4d", 102],
+    [0, 5, "#e47661", 70],
+    [5, 0, "#4894a3", 82],
+    [5, 5, "#8173bc", 82],
   ];
   function fit() {
     let w = box.clientWidth,
@@ -470,7 +470,7 @@ const city = (() => {
     wx = w / 2 - 500 * scale + cx;
     wy = h / 2 - 372 * scale + cy;
     tags.innerHTML = poi
-      .map(([u, v, name, c, z], i) => {
+      .map(([u, v, c, z], i) => {
         let [x, y] = P(u, v);
         return (
           '<button class="tag ' +
@@ -484,7 +484,7 @@ const city = (() => {
           '"><i class="dot" style="background:' +
           c +
           '"></i>' +
-          name +
+          L(companyNames, companyNamesEN)[i] +
           "</button>"
         );
       })
@@ -615,6 +615,7 @@ const city = (() => {
   requestAnimationFrame(paint);
   return {
     adjust,
+    refreshLabels: fit,
     update(row, halt, run, i, person) {
       selected = person;
       cargo = row;

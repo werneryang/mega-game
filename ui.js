@@ -31,21 +31,14 @@ const ico = (id, size = 18) =>
   '" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   icons[id] +
   '"/></svg>';
-const firms = [
-    "青禾农场",
-    "远桥运输",
-    "晨谷食品",
-    "街角商店",
-    "南岸工坊",
-    "河湾银行",
-  ],
-  codes = ["MILL", "LINK"],
-  styles = ["基本面", "趋势", "消息", "逆向"],
-  homes = ["北岭", "青石镇", "云港", "南岸", "新桥", "河湾", "东林"];
+let firms, styles, homes;
+const codes = ["MILL", "LINK"];
 const money = (n) =>
-    (n / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 }),
+    (n / 100).toLocaleString(document.documentElement.lang, {
+      maximumFractionDigits: 2,
+    }),
   px = (n) => (n / 100).toFixed(2),
-  num = (n) => n.toLocaleString("zh-CN");
+  num = (n) => n.toLocaleString(document.documentElement.lang);
 const dialog = $("#dialog"),
   panel = $("#panel");
 let data,
@@ -90,7 +83,7 @@ const avatar = (i) =>
   '">' +
   s.people[i].name[0] +
   "</span>";
-const back = (text = "返回") => btn("back", "← " + text, "", "back");
+const back = (text = L("返回", "Back")) => btn("back", "← " + text, "", "back");
 function toast(x) {
   clearTimeout(timer);
   $("#toast").textContent = x;
@@ -205,13 +198,16 @@ function overview() {
     .join("");
   const points = t.slice(-30);
   return (
-    title("证券市场", chip("收盘 · 第 " + s.day + " 天")) +
+    title(
+      L("证券市场", "Markets"),
+      chip(L("收盘 · 第 " + s.day + " 天", "Close · Day " + s.day)),
+    ) +
     quotes +
     '<div class="chart"><div class="space caption">' +
     firms[2 - stock] +
-    " · 近 30 日<span>成交 " +
+    L(" · 近 30 日<span>成交 ", " · 30 days<span>Vol. ") +
     last.volume[stock] +
-    " 股</span></div>" +
+    L(" 股</span></div>", " sh</span></div>") +
     chart(
       points.map((r) => r.price[stock]),
       false,
@@ -220,13 +216,28 @@ function overview() {
     ) +
     "</div>" +
     '<div class="space">' +
-    btn("firm", "查看企业 " + ico("more", 13), 2 - stock, "link") +
-    btn("trades", "当日成交 " + ico("more", 13), "", "link") +
+    btn(
+      "firm",
+      L("查看企业 ", "Company ") + ico("more", 13),
+      2 - stock,
+      "link",
+    ) +
+    btn("trades", L("当日成交 ", "Trades ") + ico("more", 13), "", "link") +
     "</div>" +
+    btn(
+      "venue",
+      ico("stock") +
+        (s.live
+          ? L("返回盘中交易", "Resume trading")
+          : L("进入交易所", "Open exchange")) +
+        ico("more", 15),
+      "",
+      "enterMarket",
+    ) +
     group(
-      "河湾晨报",
+      L("河湾晨报", "Riverbend Daily"),
       stories(5),
-      btn("tab", "全部 " + ico("more", 13), 3, "link"),
+      btn("tab", L("全部 ", "All ") + ico("more", 13), 3, "link"),
     )
   );
 }
@@ -237,9 +248,9 @@ function stories(n) {
       (v) =>
         '<div class="story"><div class="space"><b>' +
         v.title +
-        "</b><small>第 " +
+        L("</b><small>第 ", "</b><small>Day ") +
         v.day +
-        " 天</small></div><p>" +
+        L(" 天</small></div><p>", "</small></div><p>") +
         v.text +
         "</p></div>",
     )
@@ -249,11 +260,7 @@ function listPeople() {
   return (
     s.people
       .map((p, i) => [i, p])
-      .filter(([i, p]) =>
-        (p.name + firms[p.job] + styles[p.style] + homes[p.home]).includes(
-          query,
-        ),
-      )
+      .filter(([i]) => matchesResident(data.world.people[i], i, query))
       .map(([i, p]) =>
         btn(
           "person",
@@ -271,7 +278,7 @@ function listPeople() {
           "row",
         ),
       )
-      .join("") || "<p>没有匹配的居民</p>"
+      .join("") || L("<p>没有匹配的居民</p>", "<p>No matching residents</p>")
   );
 }
 function pane() {
@@ -281,42 +288,57 @@ function pane() {
     if (id === 5)
       return (
         back() +
-        title("河湾银行") +
-        row("现金", money(s.cash[105])) +
-        row("未偿贷款", money(s.debt.reduce((a, b) => a + b))) +
-        row("累计利息", money(s.interest.reduce((a, b) => a + b))) +
+        title(L("河湾银行", "Riverbend Bank")) +
+        row(L("现金", "Cash"), money(s.cash[105])) +
+        row(
+          L("未偿贷款", "Outstanding loans"),
+          money(s.debt.reduce((a, b) => a + b)),
+        ) +
+        row(
+          L("累计利息", "Interest earned"),
+          money(s.interest.reduce((a, b) => a + b)),
+        ) +
         group(
-          "企业贷款",
+          L("企业贷款", "Business loans"),
           s.firms.map((v) => row(v.name, money(v.debt))).join(""),
         ) +
-        "<p>按日计息，每 30 天尝试归还本金。利息和贷款均由统一现金账本登记。</p>"
+        L(
+          "<p>按日计息，每 30 天尝试归还本金。利息和贷款均由统一现金账本登记。</p>",
+          "<p>Interest accrues daily. Firms try to repay principal every 30 days. The city ledger records all loans and interest.</p>",
+        )
       );
     return (
       back() +
-      title(f.name, chip(codes[j] || "非上市")) +
+      title(f.name, chip(codes[j] || L("非上市", "Private"))) +
       (id == 2
-        ? '<div class="notice">今日交付 ' +
+        ? L(
+            '<div class="notice">今日交付 ',
+            '<div class="notice">Delivered today · ',
+          ) +
           last.received +
-          " 吨 · 库存可加工 " +
+          L(" 吨 · 库存可加工 ", " t<br>Stock covers ") +
           s.grain +
-          " 份<br>今日供餐 " +
+          L(" 份<br>今日供餐 ", " meals<br>Meals supplied today · ") +
           last.meals +
-          " 份</div>"
+          L(" 份</div>", "</div>")
         : id == 1
-          ? '<div class="notice">粮运线 · ' +
-            (last.halted ? "停运" : "在运") +
-            "<br>3 辆货车 · 装载 " +
+          ? L(
+              '<div class="notice">粮运线 · ',
+              '<div class="notice">Grain route · ',
+            ) +
+            (last.halted ? L("停运", "Suspended") : L("在运", "Operating")) +
+            L("<br>3 辆货车 · 装载 ", "<br>3 trucks carrying ") +
             (s.route[5] + s.route[7] + s.route[9]) +
-            " 吨</div>"
+            L(" 吨</div>", " t</div>")
           : "") +
-      row("现金", money(f.cash)) +
-      row("贷款余额", money(f.debt)) +
-      row("当日营收", money(f.rev)) +
-      row("当日工资", money(f.payroll)) +
-      row("出勤比例", f.work + "%") +
-      row("当日利润", money(f.profit)) +
+      row(L("现金", "Cash"), money(f.cash)) +
+      row(L("贷款余额", "Loan balance"), money(f.debt)) +
+      row(L("当日营收", "Revenue today"), money(f.rev)) +
+      row(L("当日工资", "Payroll today"), money(f.payroll)) +
+      row(L("出勤比例", "Attendance"), f.work + "%") +
+      row(L("当日利润", "Profit today"), money(f.profit)) +
       group(
-        "近 30 日利润",
+        L("近 30 日利润", "Profit · 30 days"),
         '<div class="chart">' +
           chart(
             t.slice(-30).map((x) => x.profits[id]),
@@ -327,11 +349,15 @@ function pane() {
           "</div>",
       ) +
       (codes[j]
-        ? row("股价 · " + codes[j], px(s.prices[j])) +
-          row("市值 · 2,000 股", money(s.prices[j] * 2000))
+        ? row(L("股价 · ", "Share price · ") + codes[j], px(s.prices[j])) +
+          row(
+            L("市值 · 2,000 股", "Market cap · 2,000 shares"),
+            money(s.prices[j] * 2000),
+          ) +
+          btn("venue", L("交易 ", "Trade ") + codes[j], j, "enterMarket")
         : "") +
       group(
-        "员工 · 20 人",
+        L("员工 · 20 人", "20 employees"),
         s.people
           .map((p, i) =>
             p.job === id
@@ -347,43 +373,47 @@ function pane() {
     return (
       back() +
       title(p.name, avatar(id)) +
-      row("社区", homes[p.home]) +
-      row("工作", firms[p.job]) +
-      row("今日工资", money(p.income)) +
-      row("今日消费", money(p.spend)) +
-      row("可用现金", money(s.cash[id])) +
+      row(L("社区", "District"), homes[p.home]) +
+      row(L("工作", "Employer"), firms[p.job]) +
+      row(L("今日工资", "Wages"), money(p.income)) +
+      row(L("今日消费", "Spending"), money(p.spend)) +
+      row(L("可用现金", "Cash"), money(s.cash[id])) +
       row(
-        "总资产",
+        L("总资产", "Total assets"),
         money(
           s.cash[id] + p.shares.reduce((a, v, j) => a + v * s.prices[j], 0),
         ),
       ) +
       group(
-        "投资 · " + styles[p.style] + "策略",
+        L("投资 · ", "Investing · ") + styles[p.style] + L("策略", ""),
         codes
           .map(
             (c, j) =>
-              row(c, p.shares[j] + " 股") +
-              "<p>今日决策　" +
+              row(c, p.shares[j] + L(" 股", " sh")) +
+              L("<p>今日决策　", "<p>Today · ") +
               p.reason[j] +
               "</p>",
           )
           .join(""),
       ) +
       group(
-        "消息与关系",
+        L("消息与关系", "News and contacts"),
         '<div class="notice">' +
-          (p.news ? "最近获悉 · " + p.news : "暂未收到线路或供给预警") +
+          (p.news
+            ? L("最近获悉 · ", "Latest news · ") + p.news
+            : L("暂未收到线路或供给预警", "No freight or supply alerts yet")) +
           "</div>" +
           btn(
             "person",
-            "信息联系人　" + s.people[p.friend].name + ico("more", 15),
+            L("信息联系人　", "Contact · ") +
+              s.people[p.friend].name +
+              ico("more", 15),
             p.friend,
             "row",
           ),
       ) +
       group(
-        "个人流水",
+        L("个人流水", "Transactions"),
         s.journal
           .filter((x) => x[0] === id || x[1] === id)
           .map((x) => row(x[3], (x[1] === id ? "+" : "−") + money(x[2])))
@@ -394,8 +424,11 @@ function pane() {
   if (detail === "trades")
     return (
       back() +
-      title("今日成交", chip("ABIDES-NG")) +
-      "<p>每行按买方、卖方、数量和成交价排列。</p>" +
+      title(L("今日成交", "Today's trades"), chip("ABIDES-NG")) +
+      L(
+        "<p>每行按买方、卖方、数量和成交价排列。</p>",
+        "<p>Buyer / seller · quantity \u00d7 price</p>",
+      ) +
       s.trades
         .map(([j, b, a, q, v]) =>
           row(
@@ -408,14 +441,14 @@ function pane() {
   if (detail === "accounts")
     return (
       back() +
-      title("城市账本") +
-      row("日工资总额", money(last.wages)) +
-      row("日消费总额", money(last.spend)) +
-      row("实际供餐", last.sold + " 份") +
-      row("食品库存", last.grain + " 份") +
-      row("全社会现金", money(s.supply)) +
+      title(L("城市账本", "City ledger")) +
+      row(L("日工资总额", "Total wages"), money(last.wages)) +
+      row(L("日消费总额", "Total spending"), money(last.spend)) +
+      row(L("实际供餐", "Meals sold"), last.sold + L(" 份", " meals")) +
+      row(L("食品库存", "Food stock"), last.grain + L(" 份", " meals")) +
+      row(L("全社会现金", "Cash in circulation"), money(s.supply)) +
       group(
-        "居民消费 · 近 30 日",
+        L("居民消费 · 近 30 日", "Spending · 30 days"),
         '<div class="chart">' +
           chart(
             t.slice(-30).map((x) => x.spend),
@@ -426,19 +459,26 @@ function pane() {
           "</div>",
       ) +
       group(
-        "7 个社区",
+        L("7 个社区", "7 districts"),
         homes
           .map((h, i) =>
-            row(h, s.people.filter((p) => p.home === i).length + " 人"),
+            row(
+              h,
+              s.people.filter((p) => p.home === i).length +
+                L(" 人", " residents"),
+            ),
           )
           .join(""),
       ) +
-      "<p>100 名居民是独立模拟样本。市内金额均以虚拟币计价。</p>"
+      L(
+        "<p>100 名居民是独立模拟样本。市内金额均以虚拟币计价。</p>",
+        "<p>The city simulates 100 individual residents. All figures use virtual currency.</p>",
+      )
     );
   if (tab === 0) return overview();
   if (tab === 1)
     return (
-      title("企业名录", chip("5 家企业")) +
+      title(L("企业名录", "Companies"), chip(L("5 家企业", "5 firms"))) +
       s.firms
         .map((f, i) =>
           btn(
@@ -446,46 +486,82 @@ function pane() {
             "<div><strong>" +
               f.name +
               "</strong><small>" +
-              (codes[2 - i] || "非上市") +
-              ' · 20 人</small></div><div class="right">' +
+              (codes[2 - i] || L("非上市", "Private")) +
+              L(
+                ' · 20 人</small></div><div class="right">',
+                ' · 20 staff</small></div><div class="right">',
+              ) +
               money(f.profit) +
-              "<small>当日利润</small></div>",
+              L(
+                "<small>当日利润</small></div>",
+                "<small>Profit today</small></div>",
+              ),
             i,
             "row",
           ),
         )
         .join("") +
-      btn("firm", "河湾银行 " + ico("more", 16), 5, "row") +
+      btn(
+        "firm",
+        L("河湾银行 ", "Riverbend Bank ") + ico("more", 16),
+        5,
+        "row",
+      ) +
       group(
-        "供应链",
-        '<div class="notice">青禾农场 → 远桥运输 → 晨谷食品 → 街角商店 → 居民</div><p>1 吨粮食可加工 50 份食品。南岸工坊向居民提供生活服务。</p>',
+        L("供应链", "Supply chain"),
+        L(
+          '<div class="notice">青禾农场 → 远桥运输 → 晨谷食品 → 街角商店 → 居民</div><p>1 吨粮食可加工 50 份食品。南岸工坊向居民提供生活服务。</p>',
+          '<div class="notice">Greenfield Farm → Bridge Freight → Dawn Foods → Corner Shop → Residents</div><p>One tonne of grain makes 50 meals. Southbank Works provides household services.</p>',
+        ),
       )
     );
   if (tab === 2)
     return (
-      title("居民档案", chip("100 人")) +
-      '<input id="search" placeholder="搜索姓名、企业、策略或社区" aria-label="查找居民"><div id="people">' +
+      title(L("居民档案", "Residents"), chip(L("100 人", "100 people"))) +
+      L(
+        '<input id="search" placeholder="搜索姓名、企业、策略或社区" aria-label="查找居民"><div id="people">',
+        '<input id="search" placeholder="Name, firm, strategy or district" aria-label="Find a resident"><div id="people">',
+      ) +
       listPeople() +
       "</div>"
     );
-  return title("河湾晨报", chip("最新消息")) + stories(40);
+  return (
+    title(L("河湾晨报", "Riverbend Daily"), chip(L("最新消息", "Latest"))) +
+    stories(40)
+  );
 }
 function render(reset = false) {
-  s = data.world;
+  s = displayWorld(data.world);
   t = s.tape;
   last = t.at(-1);
-  $("#day").innerHTML = "第 <b>" + s.day + "</b> 天";
-  $("#world").innerHTML = ico("box", 16) + data.name + ico("down", 14);
+  $("#day").innerHTML = L("第 <b>", "Day <b>") + s.day + L("</b> 天", "</b>");
+  $(".venueBtn").textContent = s.live
+    ? L("盘中交易", "Trading")
+    : L("交易所", "Exchange");
+  $("#world").innerHTML =
+    ico("box", 16) + worldName(data.name) + ico("down", 14);
   $("#play").innerHTML = ico(data.speed ? "pause" : "play", 17);
-  $("#play").setAttribute("aria-label", data.speed ? "暂停" : "开始运行");
+  $("#play").setAttribute(
+    "aria-label",
+    data.speed ? L("暂停", "Pause") : L("开始运行", "Play"),
+  );
   $("#speed").textContent = speed + "×";
   $("#status").innerHTML =
     '<i class="dot" style="background:' +
     (last.halted ? "#d05c34" : "#35a471") +
     '"></i>' +
-    (last.halted ? "第 " + s.stops.at(-1)[1] + " 天复运" : "运输正常") +
+    (last.halted
+      ? L(
+          "第 " + s.stops.at(-1)[1] + " 天复运",
+          "Resumes D" + s.stops.at(-1)[1],
+        )
+      : L("运输正常", "Freight active")) +
     " · " +
-    (data.speed ? "运行中" : "已暂停");
+    (s.live
+      ? L("显示上日收盘 · 交易中", "Prior close · Trading")
+      : data.speed
+        ? L("运行中", "Running")
+        : L("已暂停", "Paused"));
   city.update(
     s.route,
     last.halted,
@@ -494,11 +570,27 @@ function render(reset = false) {
     detail === "person" ? id : -1,
   );
   $("#metrics").innerHTML = [
-    ["users", "独立居民", "100", "tab", 2, "#e2f2da", "#388160"],
-    ["city", "食品库存", num(s.grain) + " 份", "firm", 2, "#f9eaca", "#a77426"],
+    [
+      "users",
+      L("独立居民", "Residents"),
+      "100",
+      "tab",
+      2,
+      "#e2f2da",
+      "#388160",
+    ],
+    [
+      "city",
+      L("食品库存", "Food stock"),
+      num(s.grain) + L(" 份", ""),
+      "firm",
+      2,
+      "#f9eaca",
+      "#a77426",
+    ],
     [
       "coins",
-      "今日工资",
+      L("今日工资", "Wages"),
       money(last.wages),
       "accounts",
       0,
@@ -507,7 +599,7 @@ function render(reset = false) {
     ],
     [
       "cart",
-      "今日消费",
+      L("今日消费", "Spending"),
       money(last.spend),
       "accounts",
       0,
@@ -533,7 +625,12 @@ function render(reset = false) {
       ),
     )
     .join("");
-  $("#tabs").innerHTML = ["总览", "企业", "居民", "新闻"]
+  $("#tabs").innerHTML = [
+    L("总览", "Overview"),
+    L("企业", "Firms"),
+    L("居民", "People"),
+    L("新闻", "News"),
+  ]
     .map((x, i) => btn("tab", x, i, tab === i ? "on" : ""))
     .join("");
   if (document.activeElement?.id !== "search" || reset) {
@@ -542,30 +639,57 @@ function render(reset = false) {
     panel.scrollTop = reset ? 0 : pos;
     if ($("#search")) $("#search").value = query;
   }
-  if (data.error) toast(data.error);
+  if (data.error) toast(displayText(data.error));
+  if (data.durable === false)
+    $("#status").textContent += L(" · 临时模式", " · Temporary");
+}
+const browserMode = !document.documentElement.hasAttribute("data-native");
+const webGame = browserMode
+  ? import("./browser.mjs").then((m) => m.start())
+  : null;
+async function nativeAction(op, opts) {
+  const res = await fetch(
+    op ? "/api/action" : "/api/state",
+    op
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ op, ...opts }),
+        }
+      : {},
+  );
+  const value = await res.json();
+  if (!res.ok)
+    throw new Error(
+      displayText(value.error) || L("请求失败", "Request failed"),
+    );
+  return value;
 }
 async function act(op, opts = {}) {
   if (busy) return;
   busy = true;
   try {
-    const res = await fetch(
-      op ? "/api/action" : "/api/state",
-      op
-        ? {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ op, ...opts }),
-          }
-        : {},
-    );
-    let value = await res.json();
-    if (!res.ok) throw new Error(value.error || "请求失败");
+    const value = webGame
+      ? await (await webGame).action({ op, ...opts })
+      : await nativeAction(op, opts);
     data = value;
     render();
     return value;
   } catch (e) {
-    if (dialog.open) dialog.close();
-    toast("操作未完成 · " + e.message);
+    const reason = displayText(e.message);
+    if (!data) {
+      show(
+        L("无法启动游戏", "Could not start the game"),
+        '<p id="startError"></p>' +
+          btn("reload", L("重新加载", "Reload"), "", "solid"),
+      );
+      $("#startError").textContent = reason;
+    } else {
+      if (browserMode) data.speed = 0;
+      if (dialog.open) dialog.close();
+      if ($("#venue").open) $("#tradeNote").textContent = reason;
+      else toast(L("操作未完成 · ", "Action failed · ") + reason);
+    }
     return null;
   } finally {
     busy = false;
@@ -573,32 +697,63 @@ async function act(op, opts = {}) {
 }
 function experiments() {
   show(
-    "平行世界实验",
-    '<div class="notice">从第 ' +
+    L("平行世界实验", "Parallel worlds"),
+    (browserMode
+      ? "<small>" +
+        L(
+          "网页试玩 · 预生成货运路线，其他日期的停运按暂停车队模拟。",
+          "Web playtest · Recorded freight routes, with simulated pauses for custom dates.",
+        ) +
+        "</small>"
+      : "") +
+      L(
+        '<div class="notice">从第 ',
+        '<div class="notice">Create two worlds from the close of day ',
+      ) +
       s.day +
-      ' 天收盘状态复制两个世界。原世界保持暂停，两个分支都可以存取。</div><h3>如果粮运线中断？</h3><p>对照组保持现状。实验组停驶全部 3 辆货车。观察库存、工资、居民消费与股价的变化。</p><div class="options">' +
+      L(
+        ' 天收盘状态复制两个世界。原世界保持暂停，两个分支都可以存取。</div><h3>如果粮运线中断？</h3><p>对照组保持现状。实验组停驶全部 3 辆货车。观察库存、工资、居民消费与股价的变化。</p><div class="options">',
+        '. Both branches are saved. Your current world stays paused.</div><h3>What if grain deliveries stop?</h3><p>Keep freight running in the control world and stop all three trucks in the other. Compare inventory, wages, spending and stock prices.</p><div class="options">',
+      ) +
       [7, 15, 30, 60]
-        .map((n) => btn("length", n + " 天", n, n === duration ? "on" : ""))
+        .map((n) =>
+          btn("length", n + L(" 天", " days"), n, n === duration ? "on" : ""),
+        )
         .join("") +
-      "</div><p>两组使用相同的初始资产、随机种子和行为规则。首次生成新线路轨迹需要几秒钟。</p>" +
-      btn("run", "运行对照实验", "", "solid") +
-      btn("intervene", "仅启动停运分支", "", "experimentAlt"),
+      L(
+        "</div><p>两组使用相同的初始资产、随机种子和行为规则。首次生成新线路轨迹需要几秒钟。</p>",
+        "</div><p>Both worlds start with the same assets, random seed and rules. Generating a new freight schedule can take a few seconds.</p>",
+      ) +
+      btn("run", L("运行对照实验", "Run comparison"), "", "solid") +
+      btn(
+        "intervene",
+        L("仅启动停运分支", "Start shutdown only"),
+        "",
+        "experimentAlt",
+      ),
   );
 }
 function compare(x) {
   let [a, b] = x.arms;
   let cells = [
-    ["到货量（吨）", (d) => d.accepted, num],
-    ["食品销量（份）", (d) => d.sold, num],
-    ["工资总额", (d) => d.wages, money],
-    ["居民消费", (d) => d.spend, money],
-    ["食品厂利润", (d) => d.profits[2], money],
-    ["食品厂收盘价", (d) => d.price[0], px],
-    ["运输公司收盘价", (d) => d.price[1], px],
+    [L("到货量（吨）", "Grain (t)"), (d) => d.accepted, num],
+    [L("食品销量（份）", "Meals sold"), (d) => d.sold, num],
+    [L("工资总额", "Wages"), (d) => d.wages, money],
+    [L("居民消费", "Spending"), (d) => d.spend, money],
+    [L("食品厂利润", "Mill profit"), (d) => d.profits[2], money],
+    [L("食品厂收盘价", "MILL close"), (d) => d.price[0], px],
+    [L("运输公司收盘价", "LINK close"), (d) => d.price[1], px],
   ];
   show(
-    "第 " + (x.start + 1) + "–" + (x.start + x.n) + " 天 · 实验结果",
-    '<p>食品库存变化（份）</p><div class="legend"><i></i>正常运输<i></i>车队停运</div><div class="chart">' +
+    L("第 ", "Days ") +
+      (x.start + 1) +
+      "–" +
+      (x.start + x.n) +
+      L(" 天 · 实验结果", " · Results"),
+    L(
+      '<p>食品库存变化（份）</p><div class="legend"><i></i>正常运输<i></i>车队停运</div><div class="chart">',
+      '<p>Food stock (meals)</p><div class="legend"><i></i>Normal freight<i></i>Shutdown</div><div class="chart">',
+    ) +
       chart(
         a.series.map((r) => r.grain),
         false,
@@ -606,7 +761,10 @@ function compare(x) {
         x.start + 1,
         1,
       ) +
-      "</div><table><tr><th>指标</th><th>对照</th><th>停运</th><th>差额</th></tr>" +
+      L(
+        "</div><table><tr><th>指标</th><th>对照</th><th>停运</th><th>差额</th></tr>",
+        "</div><table><tr><th>Metric</th><th>Control</th><th>Shutdown</th><th>Change</th></tr>",
+      ) +
       cells
         .map(([k, get, fmt]) => {
           let u = get(a.totals),
@@ -626,9 +784,12 @@ function compare(x) {
           );
         })
         .join("") +
-      '</table><p>首日可能包含上一运输周期已交付的粮食。两个世界均已存档，可继续观察恢复过程。</p><div class="space">' +
-      btn("load", "进入对照组", a.id, "solid") +
-      btn("load", "进入停运组", b.id, "solid") +
+      L(
+        '</table><p>首日可能包含上一运输周期已交付的粮食。两个世界均已存档，可继续观察恢复过程。</p><div class="space">',
+        '</table><p>Day one may include grain delivered in the previous cycle. Both worlds have been saved so you can follow the recovery.</p><div class="space">',
+      ) +
+      btn("load", L("进入对照组", "Open control"), a.id, "solid") +
+      btn("load", L("进入停运组", "Open shutdown"), b.id, "solid") +
       "</div>",
   );
 }
@@ -652,11 +813,74 @@ document.onclick = async (e) => {
   if (!b) return;
   let a = b.dataset.act,
     i = Number(b.dataset.i || 0);
+  if (a === "reload") {
+    location.reload();
+    return;
+  }
+  if (a === "export") {
+    (await webGame).download();
+    return;
+  }
+  if (a === "guide" && (await act("pause"))) {
+    show(
+      L("河湾市 · 网页试玩", "Riverbend · Web playtest"),
+      '<div class="notice">' +
+        L(
+          "你管理独立的模拟世界。点击播放，或单步推进一天。点地图上的建筑和行人，可以查看企业和居民。",
+          "This is your own world. Press play or step forward one day. Select a building or a pedestrian to inspect a firm or resident.",
+        ) +
+        "</div>" +
+        "<h3>" +
+        L("两项试玩任务", "Two things to try") +
+        "</h3><p>" +
+        L(
+          "① 进入交易所，接管林小满的账户。点击盘口填价，买卖 1 股，然后收盘。",
+          "1. Open the exchange and take over Lin Xiaoman’s account. Click a quote, trade one share and close the session.",
+        ) +
+        "</p><p>" +
+        L(
+          "② 运行 30 天平行实验。比较停运前后食品库存、工资和股价。在世界菜单可以切换分支。",
+          "2. Run a 30-day experiment. Compare food, wages and prices after a freight shutdown. Switch branches in the world menu.",
+        ) +
+        "</p><p>" +
+        L(
+          "网页使用预生成的 OpenTTD 路线和浏览器撮合。存档仅保存在此浏览器。清除网站数据会丢失进度。",
+          "The web version uses recorded OpenTTD routes and a browser matching engine. Saves stay in this browser. Clearing site data removes them.",
+        ) +
+        "</p><p>" +
+        L(
+          "反馈请附操作步骤、模拟日期和设备。GitHub 反馈公开可见，请勿填写个人信息。",
+          "For feedback, include steps, game day and device. GitHub issues are public. Leave out personal information.",
+        ) +
+        '</p><div class="space">' +
+        btn("close", L("继续游戏", "Play"), "", "solid") +
+        '<a href="https://github.com/werneryang/mega-game/issues/new" target="_blank" rel="noopener noreferrer">' +
+        L("提交反馈 ↗", "Give feedback ↗") +
+        "</a></div>",
+    );
+    return;
+  }
+  if (a === "language") {
+    switchLanguage();
+    return;
+  }
   if (a === "close") {
     dialog.close();
     return;
   }
   if (!s) return;
+  if (a === "venue") {
+    if (b.dataset.i) stock = i;
+    return showMarket();
+  }
+  if (s.live && ["play", "next", "jump", "experiment"].includes(a)) {
+    return showMarket(
+      L(
+        "请先收盘结算，再推进城市时间或开始实验。",
+        "Close the trading session before advancing time or running an experiment.",
+      ),
+    );
+  }
   if (["in", "out", "center"].includes(a)) {
     city.adjust(a === "center" ? 0 : a === "in" ? 0.2 : -0.2);
     return;
@@ -695,61 +919,110 @@ document.onclick = async (e) => {
   if (a === "jump") {
     await act("pause");
     show(
-      "推进模拟时间",
-      '<p>每天都会结算生产、消费、工资和证券交易。运行结束后暂停。</p><div class="options">' +
-        [7, 30, 365].map((n) => btn("days", "+" + n + " 天", n)).join("") +
+      L("推进模拟时间", "Advance time"),
+      L(
+        '<p>每天都会结算生产、消费、工资和证券交易。运行结束后暂停。</p><div class="options">',
+        '<p>Production, spending, wages and trading settle daily. The simulation pauses at the end.</p><div class="options">',
+      ) +
+        [7, 30, 365]
+          .map((n) => btn("days", "+" + n + L(" 天", " days"), n))
+          .join("") +
         "</div>",
     );
   }
   if (a === "days") {
     show(
-      "正在运行",
-      '<div class="wait">推进 ' + i + " 天，核对每日账目…</div>",
+      L("正在运行", "Running"),
+      L('<div class="wait">推进 ', '<div class="wait">Advancing ') +
+        i +
+        L(" 天，核对每日账目…</div>", " days and checking the ledger…</div>"),
     );
     if (await act("step", { days: i })) dialog.close();
   }
   if (a === "save" && (await act("save")))
-    toast("已保存第 " + s.day + " 天 · 左上角可读取");
+    toast(
+      s.live
+        ? L("已保存盘中委托与进度", "Session and orders saved")
+        : L("已保存第 ", "Saved day ") +
+            s.day +
+            L(" 天 · 左上角可读取", " · Open the world menu to load"),
+    );
   if (a === "saves") {
     if (await act("pause"))
       show(
-        "世界存档",
-        "<p>读取时自动保留切换前的世界。存档位于本机。</p>" +
+        L("世界存档", "Saved worlds"),
+        (browserMode
+          ? "<p>" +
+            (data.durable
+              ? L(
+                  "此浏览器会自动保存。切换前会保留原世界，清除网站数据会删除存档。",
+                  "Saved in this browser. Switching keeps the previous world. Clearing site data deletes your saves.",
+                )
+              : L(
+                  "当前浏览器禁用存储，刷新即丢失进度。",
+                  "Storage is disabled. Refreshing will lose this session.",
+                )) +
+            "</p>"
+          : L(
+              "<p>读取时自动保留切换前的世界。存档位于本机。</p>",
+              "<p>Your current world is saved before you switch. Saves are stored on this computer.</p>",
+            )) +
+          (!s.live
+            ? btn(
+                "fresh",
+                L("新建阶段 2 世界 · 第 30 天", "New phase 2 world · Day 30"),
+                "",
+                "enterMarket",
+              )
+            : "") +
           data.saves
             .map((v) =>
               btn(
                 "load",
                 "<span>" +
-                  v.name +
-                  " · 第 " +
+                  worldName(v.name) +
+                  L(" · 第 ", " · Day ") +
                   v.day +
-                  " 天</span>" +
+                  L(" 天</span>", "</span>") +
                   ico("more", 16),
                 v.id,
                 "row",
               ),
             )
             .join("") +
-          '<p><a href="/api/export" download="world.json">导出当前世界 JSON</a></p>',
+          (browserMode
+            ? btn(
+                "export",
+                L("导出当前世界 JSON", "Export world as JSON"),
+                "",
+                "link",
+              )
+            : L(
+                '<p><a href="/api/export" download="world.json">导出当前世界 JSON</a></p>',
+                '<p><a href="/api/export" download="world.json">Export world as JSON</a></p>',
+              )),
       );
   }
-  if (a === "load") {
-    if (await act("load", { id: i })) {
+  if (a === "load" || a === "fresh") {
+    if (await act(a, { id: i })) {
       dialog.close();
       detail = "";
       tab = 0;
       previous = [];
       render(true);
-      toast("已进入 " + data.name);
+      toast(L("已进入 ", "Loaded ") + worldName(data.name));
     }
   }
   if (a === "experiment" && (await act("pause"))) {
     if (s.stops.some(([a, b]) => b > s.day + 1))
       show(
-        "本轮停运尚未结束",
-        "<p>车队将在第 " +
+        L("本轮停运尚未结束", "Freight is still suspended"),
+        L("<p>车队将在第 ", "<p>The fleet resumes on day ") +
           s.stops.at(-1)[1] +
-          " 天复运。请继续推进时间，或从存档中切换世界。</p>",
+          L(
+            " 天复运。请继续推进时间，或从存档中切换世界。</p>",
+            ". Advance time or load a different world.</p>",
+          ),
       );
     else experiments();
   }
@@ -758,19 +1031,33 @@ document.onclick = async (e) => {
     experiments();
   }
   if (a === "intervene") {
-    show("正在建立分支", '<div class="wait">保存起点，停驶 3 辆货车…</div>');
+    show(
+      L("正在建立分支", "Creating a branch"),
+      L(
+        '<div class="wait">保存起点，停驶 3 辆货车…</div>',
+        '<div class="wait">Saving the baseline and stopping three trucks…</div>',
+      ),
+    );
     if (await act("intervene", { duration })) {
       dialog.close();
       tab = 0;
       detail = "";
       render(true);
-      toast("已进入停运首日 · 点击播放观察后续变化");
+      toast(
+        L(
+          "已进入停运首日 · 点击播放观察后续变化",
+          "First day of the shutdown · Press play to follow events",
+        ),
+      );
     }
   }
   if (a === "run") {
     show(
-      "实验进行中",
-      '<div class="wait">生成 OpenTTD 货运轨迹，结算两个世界…</div>',
+      L("实验进行中", "Running comparison"),
+      L(
+        '<div class="wait">正在结算两个世界的货运与交易…</div>',
+        '<div class="wait">Settling freight and trades in both worlds…</div>',
+      ),
     );
     let result = await act("experiment", { duration });
     if (result) compare(result.experiment);
@@ -780,18 +1067,68 @@ document.onkeydown = (e) => {
   if (
     e.code === "Space" &&
     !dialog.open &&
+    !$("#venue").open &&
     !["INPUT", "BUTTON"].includes(e.target.tagName)
   ) {
     e.preventDefault();
     $("#play").click();
   }
 };
-$("#next").innerHTML = ico("next");
-$("#save").innerHTML = ico("save") + "存档";
-$("#center").innerHTML = ico("center");
-$("#experiment").innerHTML = ico("flask") + "平行实验";
+function applyLanguage() {
+  firms = L(companyNames, companyNamesEN);
+  styles = L(strategies, strategiesEN);
+  homes = L(districts, districtsEN);
+  document.documentElement.lang = L("zh-CN", "en");
+  document.title = L("市场宇宙 · 河湾市", "Market Universe · Riverbend");
+  $("#brandName").innerHTML = L(
+    "市场宇宙<small>MARKET UNIVERSE</small>",
+    "Market Universe<small>RIVERBEND</small>",
+  );
+  $(".cityName").textContent = L("河湾市", "Riverbend");
+  $("#guide").hidden = !browserMode;
+  $("#guide").textContent = L("试玩与反馈", "Playtest & help");
+  $("#language").textContent = L("EN", "中文");
+  $("#language").lang = L("en", "zh-CN");
+  $("#language").title = L("Switch to English", "切换到中文");
+  $("#language").setAttribute("aria-label", $("#language").title);
+  $("#play").title = L("运行或暂停 · 空格", "Play or pause · Space");
+  $("#next").innerHTML = ico("next");
+  $("#next").title = L("推进一天", "Advance one day");
+  $("#next").setAttribute("aria-label", $("#next").title);
+  $("#jump").title = L("快速推进", "Fast forward");
+  $("#jump").textContent = L("+7 天", "+7 days");
+  $("#save").innerHTML = ico("save") + L("存档", "Save");
+  $("#center").innerHTML = ico("center");
+  $("#center").title = L("回到中心", "Recenter");
+  $("#center").setAttribute("aria-label", $("#center").title);
+  $("[data-act=in]").setAttribute("aria-label", L("放大", "Zoom in"));
+  $("[data-act=out]").setAttribute("aria-label", L("缩小", "Zoom out"));
+  $("#experiment").innerHTML = ico("flask") + L("平行实验", "Experiment");
+  $("#venue").setAttribute(
+    "aria-label",
+    L("河湾证券交易所", "Riverbend Exchange"),
+  );
+  city.refreshLabels();
+}
+function switchLanguage() {
+  english = !english;
+  try {
+    localStorage.setItem(languageKey, L("zh-CN", "en"));
+  } catch {}
+  $("#toast").style.display = "none";
+  applyLanguage();
+  if (data) render();
+}
+applyLanguage();
 act().then(() => {
   if (data?.speed) speed = data.speed;
+  if (data?.durable === false)
+    toast(
+      L(
+        "临时模式 · 刷新后进度将丢失",
+        "Storage unavailable · Progress is temporary",
+      ),
+    );
 });
 setInterval(() => {
   if (!busy && data?.speed && !dialog.open) act();
