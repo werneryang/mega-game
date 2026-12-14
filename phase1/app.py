@@ -205,9 +205,10 @@ class Handler(BaseHTTPRequestHandler):
             "/map.js": ("map.js", "text/javascript"),
             "/style.css": ("style.css", "text/css"),
         }
-        if self.path not in static:
+        pathname = self.path.partition("?")[0]
+        if pathname not in static:
             return self.send_error(404)
-        file, kind = static[self.path]
+        file, kind = static[pathname]
         content = (HERE / "web" / file).read_bytes()
         if file == "index.html":
             content = content.replace(b"<html ", b"<html data-native ", 1)

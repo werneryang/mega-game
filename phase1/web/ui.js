@@ -1085,6 +1085,14 @@ function applyLanguage() {
     "Market Universe<small>RIVERBEND</small>",
   );
   $(".cityName").textContent = L("河湾市", "Riverbend");
+  if (browserMode) {
+    $("#directoryLink").href = L("/", "/en/");
+    $("#directoryLink").textContent = L("← 公开项目导航", "← Public projects");
+    $("#directoryInfo").textContent = L(
+      "网页版 · 进度保存在此浏览器",
+      "Web · Saves in this browser",
+    );
+  }
   $("#guide").hidden = !browserMode;
   $("#guide").textContent = L("试玩与反馈", "Playtest & help");
   $("#language").textContent = L("EN", "中文");
@@ -1112,6 +1120,11 @@ function applyLanguage() {
 }
 function switchLanguage() {
   english = !english;
+  if (linkedLanguage) {
+    const url = new URL(location.href);
+    url.searchParams.set("lang", L("zh", "en"));
+    history.replaceState(history.state, "", url);
+  }
   try {
     localStorage.setItem(languageKey, L("zh-CN", "en"));
   } catch {}
