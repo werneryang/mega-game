@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>市场宇宙 · 河湾市</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="41" height="41" viewBox="0 0 42 42" fill="none">
+          <path d="M2 28l19 10 19-10-19-10z" fill="#4aaa89" />
+          <path d="M2 23l19 10 19-10-19-10z" fill="#abe6af" />
+          <path d="M7 21V11l6-3 6 3v10l-6 3z" fill="#f8ea91" />
+          <path d="M16 20V6l6-3 6 3v14l-6 3z" fill="#d6f5bf" />
+          <path d="M22 9l6-3v14l-6 3z" fill="#70c998" />
+          <path d="M25 24V14l5-3 6 3v10l-6 3z" fill="#f5cd70" />
+        </svg>
+        <div>市场宇宙<small>MARKET UNIVERSE</small></div>
+      </div>
+      <button data-act="saves" class="world" id="world"></button>
+      <div class="time">
+        <span id="day"></span
+        ><button
+          class="play"
+          id="play"
+          data-act="play"
+          title="运行或暂停 · 空格"
+        ></button
+        ><button
+          data-act="next"
+          title="推进一天"
+          aria-label="推进一天"
+          id="next"
+        ></button
+        ><button id="speed" data-act="speed">1×</button
+        ><button data-act="jump" title="快速推进" id="jump">+7 天</button>
+      </div>
+      <div class="actions">
+        <button data-act="save" id="save">存档</button
+        ><button data-act="experiment" class="primary" id="experiment">
+          平行实验
+        </button>
+      </div>
+    </header>
+    <main>
+      <section id="map">
+        <canvas id="city"></canvas>
+        <div id="labels"></div>
+        <div class="place glass">
+          <div class="cityName">河湾市</div>
+          <div id="status"></div>
+        </div>
+        <div class="zoom glass">
+          <button data-act="in" aria-label="放大">＋</button
+          ><button data-act="out" aria-label="缩小">−</button
+          ><button
+            data-act="center"
+            id="center"
+            title="回到中心"
+            aria-label="回到中心"
+          ></button>
+        </div>
+        <div id="metrics" class="glass"></div>
+      </section>
+      <aside>
+        <nav id="tabs"></nav>
+        <div id="panel"></div>
+      </aside>
+    </main>
+    <dialog id="dialog"></dialog>
+    <div id="toast" role="status"></div>
+    <script src="/map.js"></script>
+    <script src="/ui.js"></script>
+  </body>
+</html>
