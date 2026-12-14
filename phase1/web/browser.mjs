@@ -1,4 +1,5 @@
-import { advance, arm, trading } from "./engine.mjs";
+import { join, plan } from "./resident.mjs";
+import { advance, arm, trading } from "./engine.mjs?v=life1";
 
 // The live world (key 0) and newly created saves commit atomically. An old tab
 // cannot replace a newer revision written by another tab in this browser.
@@ -128,7 +129,14 @@ export async function start() {
       next.world = trading(structuredClone(old), m, routes);
     } else if (old.live && !["save", "load"].includes(op))
       throw Error("请先在交易所完成收盘");
-    else if (op === "tick" || op === "step") {
+    else if (op === "join" || op === "plan") {
+      if (m.revision !== current.revision) throw Error(conflict);
+      next.world = structuredClone(old);
+      if (op === "join") {
+        join(next.world, m);
+        save("入住前", old);
+      } else plan(next.world, m);
+    } else if (op === "tick" || op === "step") {
       if (op === "step" && ![1, 7, 30, 365].includes(m.days))
         throw Error("无效时长");
       next.world = advance(structuredClone(old), m.days, routes);

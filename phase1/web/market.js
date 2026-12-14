@@ -87,7 +87,12 @@ function depth(q) {
 }
 function strategyFlows(report, fills) {
   const names = report?.manual ? [...styles, L("手动", "Manual")] : styles;
-  const strategy = (i) => (report?.manual && i === 0 ? 4 : s.people[i].style);
+  const strategy = (i) =>
+    report?.manual && i === (report.manualOwner ?? playerId())
+      ? 4
+      : i === playerId()
+        ? (report?.priorStyle ?? s.people[i].style)
+        : s.people[i].style;
   return names.map((name, k) => {
     let buys = 0,
       sells = 0,
@@ -107,7 +112,8 @@ function strategyFlows(report, fills) {
   });
 }
 function ledger(report) {
-  const mine = report?.orders.filter((o) => o.who === 0).reverse() || [];
+  const mine =
+    report?.orders.filter((o) => o.who === playerId()).reverse() || [];
   const orderLine = (o) =>
     `<div class="tradeLine"><span>${clockLabel(o.time)} · ${codes[o.j]} <b class="${o.buy ? "up" : "down"}">${o.buy ? L("买", "Buy") : L("卖", "Sell")}</b> ${o.qty}${L(" 股", " sh")} × ${px(o.limit)}</span><span>${displayText(o.state)} · ${L("成交 " + o.filled + " 股", o.filled + " of " + o.qty)}${o.filled ? L(" · 均价 ", " · Avg ") + px(o.amount / o.filled) : ""}${o.left ? tradeBtn("cancel", L("撤单", "Cancel"), o.id, "withdraw") : ""}</span></div>`;
   const fillLine = (f) =>
@@ -124,7 +130,9 @@ function ledger(report) {
                 `<details><summary>${L("第 ", "Day ")}${r.day}${L(" 天", "")} · ${r.manual ? L("手动", "Manual") : L("自动", "Auto")} · ${r.orders.length}${L(" 笔委托 / ", r.orders.length === 1 ? " order / " : " orders / ")}${r.fills.length}${L(" 笔成交　", r.fills.length === 1 ? " fill · " : " fills · ")}${gainLabel(r.pnl)}</summary>${r.orders.map(orderLine).join("")}${r.fills.map(fillLine).join("") || L("<small>当日无成交</small>", "<small>No trades today</small>")}</details>`,
             )
           : ledgerTab === 3
-            ? fills.filter((f) => !f[1] || !f[2]).map(fillLine)
+            ? fills
+                .filter((f) => f[1] === playerId() || f[2] === playerId())
+                .map(fillLine)
             : strategyFlows(report, fills);
   return `<div class="ledgerTabs">${[L("我的委托", "Orders"), codes[stock] + L(" 成交", " trades"), L("账户历史", "History"), L("我的成交", "My fills"), L("策略分布", "Strategies")].map((n, i) => tradeBtn("ledger", n, i, i === ledgerTab ? "selected" : "")).join("")}</div><div class="ledgerBody">${body.join("") || `<div class="emptyTrades">${L("暂无记录", "No activity yet")}</div>`}</div>`;
 }
@@ -142,10 +150,10 @@ function renderMarket(note = "") {
     bids: [],
   };
   const a = report?.account || {
-    cash: s.cash[0],
-    shares: s.people[0].shares,
+    cash: s.cash[playerId()],
+    shares: s.people[playerId()].shares,
     value: inv.basis,
-    free: Math.max(0, s.cash[0] - 50000),
+    free: Math.max(0, s.cash[playerId()] - 50000),
     frozen: 0,
   };
   const change = (q.last / q.prev) * 100 - 100;
@@ -165,11 +173,11 @@ function renderMarket(note = "") {
  <div class="space estimate"><small>${L("委托金额", "Order value")}</small><b id="cost"></b></div>
  <button id="sendOrder" class="${ticketBuy ? "buyActive" : "sellActive"}">${L("限价", "Limit ")}${ticketBuy ? L("买入", "Buy") : L("卖出", "Sell")} ${codes[stock]}</button>
  <small>${L("当日有效 · 可卖 ", "Day order · Can sell ")}${a.available[stock]}${L(" 股", " sh")}</small></form>`
-    : `<h3>${manual ? L("手动交易", "Manual trading") : L("投资者模式", "Investor mode")}</h3><p>${manual ? L("当前由你管理账户。直接推进城市时间会保留持仓，不会自动下单。", "You control this account. Advancing the city keeps your positions without sending automatic orders. ") : L("接管林小满的账户，沿用她的现金与持仓，暂停她的自动下单。", "Trade with Lin Xiaoman’s cash and shares. Her automatic orders will pause. ")}${L("次日从 09:30 开市，首次停在 10:30。", "The next session opens at 09:30 and pauses at 10:30.")}</p>
+    : `<h3>${manual ? L("手动交易", "Manual trading") : L("投资者模式", "Investor mode")}</h3><p>${manual ? L("当前由你管理账户。直接推进城市时间会保留持仓，不会自动下单。", "You control this account. Advancing the city keeps your positions without sending automatic orders. ") : L("接管此账户，沿用现有现金与持仓，暂停自动下单。", "Trade with this account’s cash and shares. Automatic orders will pause. ")}${L("次日从 09:30 开市，首次停在 10:30。", "The next session opens at 09:30 and pauses at 10:30.")}</p>
  ${tradeBtn("open", manual ? L("进入次日交易", "Trade next day") : L("接管并进入次日交易", "Take over and trade"), "", "enterMarket")}
  ${manual ? tradeBtn("release", L("恢复自动交易", "Resume auto trading"), "", "restore") : ""}`;
   venue.innerHTML = `<div class="venueTop"><h2>${ico("stock", 20)} ${L("河湾证券交易所", "Riverbend Exchange")}</h2><button class="venueLanguage" data-trade="language" lang="${L("en", "zh-CN")}" title="${$("#language").title}">${$("#language").textContent}</button><div class="venueTime">${when}</div><div class="venueActions">${hours}${tradeBtn("dismiss", "✕", "", "dismiss")}</div></div>
- <div class="venueBody"><div class="portfolio"><div><small>${s.people[0].name} · ${manual ? L("手动", "Manual") : L("自动", "Auto")}</small><strong>${L("总资产 ", "Assets ")}${money(a.cash + a.value)}</strong></div>
+ <div class="venueBody"><div class="portfolio"><div><small>${s.people[playerId()].name} · ${manual ? L("手动", "Manual") : L("自动", "Auto")}</small><strong>${L("总资产 ", "Assets ")}${money(a.cash + a.value)}</strong></div>
  ${tradeStat(L("证券市值", "Holdings"), money(a.value))}${tradeStat(L("可买金额", "Buying power"), money(a.free))}${tradeStat(L("挂单冻结", "Reserved"), money(a.frozen))}${tradeStat(L("当日盈亏", "Daily P&L"), report ? gainLabel(a.pnl) : "—")}${tradeStat(L("累计交易盈亏", "Total P&L"), gainLabel(report?.gain || 0))}</div>
  <div class="board"><section class="ticker"><div class="space tickerTop"><div class="pickStock">${codes.map((c, i) => tradeBtn("ticker", firms[2 - i] + " " + c, i, i === stock ? "selected" : "")).join("")}</div>
  <div class="viewPick">${report ? tradeBtn("intra", L("分时", "Intraday"), "", intraday ? "selected" : "") : ""}${tradeBtn("days", L("日线", "Daily"), "", intraday ? "" : "selected")}</div></div>
@@ -228,7 +236,7 @@ async function tradingAction(op, payload = {}) {
   if (op === "order") {
     ledgerTab = 0;
     const o = liveReport()
-      .orders.filter((o) => !o.who)
+      .orders.filter((o) => o.who === playerId())
       .at(-1);
     note = `#${o.id} ${displayText(o.state)} · ${L("成交 " + o.filled + " 股，挂单 " + o.left + " 股", o.filled + " of " + o.qty + " · Remaining " + o.left)}`;
   } else if (op === "cancel")
@@ -244,10 +252,7 @@ async function tradingAction(op, payload = {}) {
       "Manual trading · Click a quote to set your price. Orders expire at the close.",
     );
   } else if (op === "release")
-    note = L(
-      "已恢复林小满的自动交易",
-      "Lin Xiaoman will trade automatically again.",
-    );
+    note = L("已恢复自动交易", "Automatic trading resumed.");
   else if (before && !s.live)
     note = L(
       "已收盘 · 未成交委托已到期，账户保留手动模式",

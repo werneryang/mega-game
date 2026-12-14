@@ -464,8 +464,8 @@ const city = (() => {
     let w = box.clientWidth,
       h = box.clientHeight;
     let d = Math.min(2, devicePixelRatio);
-    view.width = w * d;
-    view.height = h * d;
+    if (view.width !== Math.floor(w * d)) view.width = w * d;
+    if (view.height !== Math.floor(h * d)) view.height = h * d;
     scale = Math.min(w / 900, (h - 60) / 655) * zoom;
     wx = w / 2 - 500 * scale + cx;
     wy = h / 2 - 372 * scale + cy;
@@ -505,10 +505,30 @@ const city = (() => {
     line("#31576a", 5, [10, -8], [20, -13]);
     g.restore();
   }
+  function makeRoomForPin() {
+    const point = actor && actor.id === selected && pedestrians[selected];
+    for (const tag of tags.children) {
+      let offset = 0;
+      if (point) {
+        const dx = parseFloat(tag.style.left) - (wx + point[0] * scale);
+        const dy = parseFloat(tag.style.top) - (wy + point[1] * scale);
+        if (
+          Math.abs(dx) < tag.offsetWidth / 2 + 14 * scale &&
+          dy > -44 * scale - 8 &&
+          dy < tag.offsetHeight + 15 * scale
+        ) {
+          offset = Math.round(-dy - 44 * scale - 10);
+        }
+      }
+      const shift = offset ? "0 " + offset + "px" : "";
+      if (tag.style.translate !== shift) tag.style.translate = shift;
+    }
+  }
   let prev = 0,
     pedestrians = [],
     walk = 0,
-    selected = -1;
+    selected = -1,
+    actor = null;
   function paint(t) {
     requestAnimationFrame(paint);
     if (t - prev < 50) return;
@@ -541,21 +561,29 @@ const city = (() => {
       let [x, y] = P(u, v + (i % 2 ? 0.43 : -0.43));
       pedestrians.push([x, y - 6, i]);
       if (i === selected) {
+        if (i === actor?.id) {
+          poly("#163d36", [x - 9, y - 32], [x + 9, y - 32], [x, y - 20]);
+          dot("#163d36", x, y - 36, 11);
+          dot("#faf1b5", x, y - 36, 6);
+        }
         dot("#fff7c7", x, y - 7, 12);
         dot("#fad54d", x, y - 7, 10);
       }
       dot("#244b4e60", x, y, 4, 2);
       rect("#354044", x - 2, y - 6, 4, 6);
       rect(
-        ["#ffe67a", "#ec7b58", "#448798", "#6b5c87"][i % 4],
+        actor?.id === i
+          ? actor.shirt
+          : ["#ffe67a", "#ec7b58", "#448798", "#6b5c87"][i % 4],
         x - 3,
         y - 10,
         6,
         6,
       );
-      dot("#ffe0ab", x, y - 12, 3.3);
+      dot(actor?.id === i ? actor.skin : "#ffe0ab", x, y - 12, 3.3);
       rect("#5d4832", x - 3, y - 16, 6, 3);
     }
+    makeRoomForPin();
     if (!stopped) {
       let [x, y] = P(0, -5);
       for (let i = 0; i < 5; i++) {
@@ -615,8 +643,18 @@ const city = (() => {
   requestAnimationFrame(paint);
   return {
     adjust,
+    locate(i) {
+      const point = pedestrians[i];
+      if (!point) return;
+      zoom = 1.35;
+      fit();
+      cx = (500 - point[0]) * scale;
+      cy = (372 - point[1]) * scale;
+      fit();
+    },
     refreshLabels: fit,
-    update(row, halt, run, i, person) {
+    update(row, halt, run, i, person, role) {
+      actor = role;
       selected = person;
       cargo = row;
       stopped = halt;

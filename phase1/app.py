@@ -12,6 +12,7 @@ from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from freight import HERE, LAB
+from resident import join, plan
 from sim import RULE, advance, create, sha, totals, trading, upgrade
 
 
@@ -113,6 +114,19 @@ class Universe:
             self.update(self.active, trading(deepcopy(s), m))
         elif s["live"] and op not in ("pause", "save", "load"):
             raise ValueError("请先在交易所完成收盘")
+        elif op in ("join", "plan"):
+            if m.get("revision") != sha(s):
+                raise ValueError("行情或世界已更新，请刷新后核对")
+            world = deepcopy(s)
+            if op == "join":
+                join(world, m)
+            else:
+                plan(world, m)
+            with self.db:
+                if op == "join":
+                    self.record("入住前", s)
+                self.record(self.active, world, 0)
+            self.world = world
         elif op == "play":
             if m["rate"] not in [0, 1, 3, 7]:
                 raise ValueError("无效速度")
@@ -201,6 +215,8 @@ class Handler(BaseHTTPRequestHandler):
             "/locale.js": ("locale.js", "text/javascript"),
             "/market.js": ("market.js", "text/javascript"),
             "/market.css": ("market.css", "text/css"),
+            "/life.js": ("life.js", "text/javascript"),
+            "/life.css": ("life.css", "text/css"),
             "/ui.js": ("ui.js", "text/javascript"),
             "/map.js": ("map.js", "text/javascript"),
             "/style.css": ("style.css", "text/css"),

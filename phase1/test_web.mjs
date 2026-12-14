@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { advance, arm, trading } from "./web/engine.mjs";
+import { join, plan } from "./web/resident.mjs";
 function read(path) {
   return readFileSync(new URL(path, import.meta.url), "utf8");
 }
@@ -73,3 +74,66 @@ assert.equal(
 console.log(
   "PASS: 365 daily rows, paired experiment, custom route, risk limits, fills, cancellation, replay and cash.",
 );
+
+function residentTest() {
+  let city = structuredClone(base);
+  const custom = {
+    name: "小河",
+    home: 5,
+    style: 1,
+    risk: 65,
+    skin: 1,
+    hair: 0,
+    shirt: 3,
+  };
+  assert.throws(() =>
+    join(city, { id: 1, custom: { ...custom, name: "<bad>" } }),
+  );
+  join(city, { id: 1, custom });
+  assert.equal(city.people[1].name, "小河");
+  assert.deepEqual(city.cash, base.cash);
+  assert.equal(city.exchange.account.cash, city.cash[1]);
+  assert.throws(() => join(city, { id: 3 }));
+  const choice = { work: false, food: false, service: true, visit: 2 };
+  assert.throws(() => plan(city, { plan: { ...choice, visit: 1 } }));
+  plan(city, { plan: choice });
+  city = trading(city, { op: "open" }, routes);
+  assert.throws(() => plan(city, { plan: null }));
+  assert.equal(city.live.report.account.cash, base.cash[1] - 950);
+  assert.equal(city.role.log.length, 0);
+  city = trading(
+    city,
+    {
+      op: "order",
+      j: 0,
+      buy: true,
+      qty: 1,
+      limit: city.live.report.quotes[0].band[1],
+    },
+    routes,
+  );
+  city = trading(city, { op: "close" }, routes);
+  assert.equal(city.role.plan, null);
+  assert.deepEqual(city.role.log[0].plan, choice);
+  assert.equal(city.people[1].friend, 2);
+  assert.equal(city.people[1].spend, 950);
+  assert.equal(city.firms[1].payroll, 19 * 2100);
+  assert.equal(city.tape.at(-1).sold, 99);
+  assert.equal(city.investor.history[0].orders[0].who, 1);
+  assert.equal(city.people[1].shares[0], base.people[1].shares[0] + 1);
+  assert.equal(city.role.log[0].fills, 1);
+  advance(city, 1, routes);
+  assert.equal(city.people[1].income, 2100);
+  const branch = structuredClone(base);
+  join(branch, { id: 99 });
+  plan(branch, { plan: choice });
+  branch.stops.push([31, 38]);
+  advance(branch, 1, routes);
+  assert.equal(branch.role.log[0].news, "粮运线临时停运");
+  advance(branch, 20, routes);
+  assert.equal(branch.role.log.length, 14);
+  console.log(
+    "PASS resident ledger, manual fills, daily choices and news sharing.",
+  );
+}
+residentTest();

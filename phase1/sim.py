@@ -7,6 +7,7 @@ from copy import deepcopy
 
 from exchange import CLOSE, RESERVE, STOCKS, band, execute
 from freight import generate
+from resident import finish_day, player, visit
 
 FIRMS = ["青禾农场", "远桥运输", "晨谷食品", "街角商店", "南岸工坊"]
 ISSUER = [2, 1]
@@ -145,7 +146,7 @@ def market(s, rng, pay, session):
             jitter = rng.gauss(0, max(8, close * 0.022))
             draw = rng.random()
             qty = rng.randint(1, 3)
-            if i == 0 and s["investor"]["manual"]:
+            if i == player(s) and s["investor"]["manual"]:
                 continue
             if draw > p["risk"] / 220:
                 p["reason"][j] = "观望"
@@ -233,15 +234,20 @@ def step(s, row, session=None):
         40 + 60 * meals // 100,
         100,
     ]
+    actor = player(s)
+    choice = s.get("role", {}).get("plan")
+    leave = actor if choice and not choice["work"] else -1
     wages = []
     for f, work in enumerate(loads):
         unit = WAGE[f] * work // 100
-        credit(f, 20 * unit)
-        unit = min(unit, cash[100 + f] // 20)
-        wages.append(unit * 20)
+        staff = 19 if leave >= 0 and people[leave]["job"] == f else 20
+        credit(f, staff * unit)
+        unit = min(unit, cash[100 + f] // staff)
+        wages.append(unit * staff)
         for i in range(f, N, 5):
-            pay(100 + f, i, unit, "工资")
-            people[i]["income"] = unit
+            amount = 0 if i == leave else unit
+            pay(100 + f, i, amount, "工资")
+            people[i]["income"] = amount
     rng = random.Random(s["seed"] * 1000000 + day)
     order = list(range(N))
     rng.shuffle(order)
@@ -254,16 +260,23 @@ def step(s, row, session=None):
             p["style"] == 2 or p["friend"] in aware or day - s["signalDay"] >= i % 5
         ):
             p.update(aware=s["signalDay"], news=s["bulletin"])
-        if sold < meals and cash[i] >= 2500:
+        personal = choice if i == actor else None
+        if sold < meals and cash[i] >= 2500 and (not personal or personal["food"]):
             pay(i, 103, 2500, "食品")
             p["spend"] = 2500
             sold += 1
         wealth = cash[i] + sum(v * a for v, a in zip(s["prices"], p["shares"]))
         appetite = 0.14 + 0.49 * p["income"] / 3250 + 0.17 * (wealth - 300000) / 200000
-        if rng.random() < appetite * (1 if p["spend"] else 0.45) and cash[i] > 65000:
+        service = (
+            rng.random() < appetite * (1 if p["spend"] else 0.45) and cash[i] > 65000
+        )
+        if personal:
+            service = personal["service"] and cash[i] >= 950
+        if service:
             pay(i, 104, 950, "服务")
             p["spend"] += 950
             services += 1
+    visit(s)
     # The retailer discards unsold food at close.
     for f, debt in enumerate(s["debt"]):
         charge = min(cash[100 + f], debt // 3000)
@@ -329,11 +342,12 @@ def step(s, row, session=None):
                 "day": day,
                 "manual": investor["manual"],
                 "pnl": report["account"]["pnl"],
-                "orders": [o for o in report["orders"] if o["who"] == 0],
-                "fills": [x for x in report["fills"] if 0 in x[1:3]],
+                "orders": [o for o in report["orders"] if o["who"] == player(s)],
+                "fills": [x for x in report["fills"] if player(s) in x[1:3]],
             },
         )
         del investor["history"][30:]
+        finish_day(s)
     if day % 7 == 0:
         publish(
             "交易所周报",
@@ -385,7 +399,7 @@ def trading(s, m):
     else:
         minute, commands = live["minute"], live["commands"].copy()
         report = live["report"]
-        mine = [o for o in report["orders"] if o["who"] == 0 and o["left"]]
+        mine = [o for o in report["orders"] if o["who"] == player(s) and o["left"]]
         account = report["account"]
         if op == "order":
             j, qty, limit, buy = (m[k] for k in ("j", "qty", "limit", "buy"))

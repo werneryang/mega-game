@@ -38,7 +38,7 @@ function plan(s) {
       const jitter = rng.gaussian() * Math.max(8, prev * 0.022),
         draw = rng.draw();
       let qty = 1 + rng.below(3);
-      if (!i && s.investor.manual) continue;
+      if (i === (s.role?.id ?? 0) && s.investor.manual) continue;
       if (draw > p.risk / 220) {
         p.reason[j] = "观望";
         continue;
@@ -87,16 +87,18 @@ function levels(side) {
 }
 
 export function execute(s, pay, session) {
+  const actor = s.role?.id ?? 0;
   const { minute, commands } = session || { minute: close, commands: [] };
   const events = plan(s).filter((o) => o.time < minute * 60);
-  for (const c of commands) events.push({ ...c, who: 0, time: c.minute * 60 });
+  for (const c of commands)
+    events.push({ ...c, who: actor, time: c.minute * 60 });
   const books = symbols.map(() => [[], []]),
     orders = [],
     fills = [];
   for (const event of events.sort((a, b) => a.time - b.time)) {
     if (event.cancel) {
       const o = orders.find(
-        (x) => x.id === event.cancel && x.left && x.who === 0,
+        (x) => x.id === event.cancel && x.left && x.who === actor,
       );
       if (!o) throw Error("该委托不可撤销");
       const side = books[o.j][Number(o.buy)];
@@ -170,9 +172,9 @@ export function execute(s, pay, session) {
     };
   });
   s.prices = quotes.map((q) => q.last);
-  const mine = orders.filter((o) => !o.who),
-    cash = s.cash[0],
-    shares = s.people[0].shares.slice(),
+  const mine = orders.filter((o) => o.who === actor),
+    cash = s.cash[actor],
+    shares = s.people[actor].shares.slice(),
     available = shares.slice();
   let frozen = 0,
     net = 0;
@@ -198,7 +200,7 @@ export function execute(s, pay, session) {
     pnl,
   };
   if (inv.manual)
-    s.people[0].reason = symbols.map((_, j) => {
+    s.people[actor].reason = symbols.map((_, j) => {
       const group = mine.filter((o) => o.j === j);
       return (
         "手动 · " +
@@ -225,7 +227,7 @@ export function execute(s, pay, session) {
       manual: inv.manual,
       pnl,
       orders: mine,
-      fills: fills.filter((x) => !x[1] || !x[2]),
+      fills: fills.filter((x) => x[1] === actor || x[2] === actor),
     };
     if (session) entry.commands = commands;
     inv.history.unshift(entry);
@@ -249,7 +251,9 @@ export function instructions(s, m) {
     return { minute: 630, commands: [] };
   }
   let { minute, commands, report } = s.live;
-  const mine = report.orders.filter((o) => !o.who && o.left),
+  const mine = report.orders.filter(
+      (o) => o.who === (s.role?.id ?? 0) && o.left,
+    ),
     a = report.account;
   commands = commands.slice();
   if (op === "order") {

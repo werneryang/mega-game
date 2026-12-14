@@ -19,6 +19,16 @@ Each browser profile has its own world. Saves stay in that browser and are lost 
 
 Select **EN** in the city or exchange header to switch to English. Choose **中文** to switch back. The preference stays in your browser. You can search for residents using Chinese characters or pinyin.
 
+## 居民生活 · Resident life
+
+首次进入时选择「创建自己的角色」或「扮演已有居民」。先旁观也可以，之后点「入住」。自建角色可设定名字、发型、肤色、衣服、住区、工作单位、自动投资策略和交易意愿。每家企业对应一个预设岗位，确认前可以查看原居民和资金。城市仍有 100 人，接手原有现金、股票及人际关系。想重新选择时，在世界菜单读取「入住前」。
+
+- **我的房间**　点「安排日程」，选择上班或无薪休假、买餐、工坊消费和拜访对象，保存后点「过一天」。买餐需要 25，工坊服务需要 9.50，结算时检查库存和余额。拜访会更换联系人，双方可分享当前供货预警。日程生效一天，房间保留最近 14 天的记录。手动交易单独控制，收盘后可恢复自动交易。
+- **上帝视角**　查看全城地图、企业经营、居民流水、新闻和行情。地图可点选居民，房间的「地图定位」高亮当前角色。行走为示意，活动按日结算。
+- **研究视角**　查看近 30 天的工资、消费、库存与信息传播情况，运行停运对照实验，或导出世界。切换视角沿用同一进度，平行实验会复制角色和已保存的日程。
+
+Choose **Create a character** or **Play as a resident**. Your character takes over a funded job in the existing population. In **My room**, save a plan and advance a day to work, shop or visit someone. Switch to **City view** to explore, or **Research** to compare freight scenarios. Load **Before move-in** to choose again.
+
 ## 阶段 2 · 证券市场
 
 [交易指南、模拟规则与验收结果](phase2/README.md) · [年度数据](phase2/data/year.csv)

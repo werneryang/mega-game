@@ -160,13 +160,14 @@ def execute(s, plan, pay, session=None):
                     "qty": qty,
                 },
             )
+    actor = s.get("role", {}).get("id", 0)
     commands = session["commands"] if session else []
     for k, cmd in enumerate(commands):
         when = cmd["minute"] * MIN + (k + 1) * 1_000_000
         if "cancel" in cmd:
-            agents[1].schedule[when] = (venue.by_id[cmd["cancel"]], True)
+            agents[actor + 1].schedule[when] = (venue.by_id[cmd["cancel"]], True)
         else:
-            submit(when, 0, cmd)
+            submit(when, actor, cmd)
 
     if minute < CLOSE:
         clock = Clock(len(agents), random_state=rng(101))
@@ -234,14 +235,14 @@ def execute(s, plan, pay, session=None):
         )
         prices[j] = values[-1]
 
-    mine = [o for o in orders if o["who"] == 0]
+    mine = [o for o in orders if o["who"] == actor]
     frozen = sum(o["limit"] * o["left"] for o in mine if o["buy"])
-    shares = s["people"][0]["shares"].copy()
+    shares = s["people"][actor]["shares"].copy()
     available = [
         q - sum(o["left"] for o in mine if o["j"] == j and not o["buy"])
         for j, q in enumerate(shares)
     ]
-    cash = s["cash"][0]
+    cash = s["cash"][actor]
     assert cash >= frozen and min(available) >= 0
     account = {
         "cash": cash,
@@ -261,7 +262,7 @@ def execute(s, plan, pay, session=None):
     if s["investor"]["manual"]:
         for j in range(2):
             group = [o for o in mine if o["j"] == j]
-            s["people"][0]["reason"][j] = (
+            s["people"][actor]["reason"][j] = (
                 f"手动 · {len(group)} 笔委托，成交 {sum(o['filled'] for o in group)} 股"
             )
     s["exchange"] = {
