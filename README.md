@@ -1,10 +1,33 @@
 # Market Universe · 河湾市
 
-河湾市是一个可以自主运行的二维经济模拟原型。100 名居民在 5 家企业工作、消费和买卖股票。OpenTTD 模拟粮食运输，ABIDES-NG 订单簿撮合两只股票。你可以从同一天分出两个世界，观察车队停运如何影响企业利润、居民收入和股价。
+## [在线试玩 · Play in your browser](https://werneryang.github.io/mega-game/)
+
+无需安装或登录。点「播放」观察城市，点「交易所」进入次日交易，或点「平行实验」比较车队停运的影响。左上角「试玩与反馈」提供操作提示和 [GitHub 反馈入口](https://github.com/werneryang/mega-game/issues/new)。反馈公开可见，请勿提交个人信息。
+
+No installation or account needed. Choose **EN** in the header. Try trading a share or comparing two worlds during a freight shutdown. Use **Playtest & help** to [report a problem](https://github.com/werneryang/mega-game/issues/new). Issues are public and require a GitHub account.
+
+Each browser profile has its own world. Saves stay in that browser and are lost if you clear site data. The web game uses a JavaScript order book and recorded freight routes. The native version runs ABIDES-NG and OpenTTD.
+
+每个浏览器配置文件独立存档。关闭页面会停止模拟，清除网站数据会删除存档。网页版使用浏览器撮合与预生成的运输数据。[网页版与本机版的区别和验证方法](phase2/WEB.md)
+
+
+河湾市是一个可以自主运行的二维经济模拟原型。100 名居民在 5 家企业工作、消费和买卖股票。OpenTTD 模拟粮食运输，ABIDES-NG 事件内核调度交易所和投资者。你可以从同一天分出两个世界，观察车队停运如何影响企业利润、居民收入和股价。
 
 ![河湾市运行界面](phase1/data/city.png)
 
-## 在本机运行阶段 1
+**中文 / English**　点击城市或交易所顶部的「EN」切换到英文，点「中文」切回。浏览器会记住选择。居民支持中文和拼音搜索。
+
+Select **EN** in the city or exchange header to switch to English. Choose **中文** to switch back. The preference stays in your browser. You can search for residents using Chinese characters or pinyin.
+
+## 阶段 2 · 证券市场
+
+[交易指南、模拟规则与验收结果](phase2/README.md) · [年度数据](phase2/data/year.csv)
+
+点「交易所」查看两只股票的日线、分时、五档盘口和逐笔成交。选择「接管并进入次日交易」可以用居民账户下单、撤单，并比较自己的交易与四类自动策略。
+
+![河湾证券交易所](phase2/data/exchange.png)
+
+## 在本机运行
 
 目前已在 Apple Silicon Mac 上验证。请先安装 Git 和 [uv](https://github.com/astral-sh/uv)，首次启动需要联网下载依赖。
 

@@ -1,0 +1,84 @@
+{
+  "seed": 42,
+  "mapSeed": 16,
+  "base": "5224f0535198b80257efc1f8a31b1f1987bb11674ea8b13ee743d3ee35485d6d",
+  "year": {
+    "received": 825,
+    "accepted": 825,
+    "sold": 36500,
+    "wages": 107310000,
+    "spend": 114272300,
+    "profits": [
+      3945000,
+      2820000,
+      2148060,
+      1095000,
+      1852300
+    ],
+    "price": [
+      4349,
+      3081
+    ],
+    "emptyDays": 0,
+    "volume": [
+      5198,
+      5307
+    ]
+  },
+  "cash": 78904233,
+  "day365": "8c8bff932a6b8a5bbe1ac0b4f1e7469ffcf7b5255049541713c694a24e08ed2a",
+  "checkpointEqual": true,
+  "accountDays": 365,
+  "comparison": {
+    "first": 31,
+    "last": 60,
+    "control": {
+      "received": 75,
+      "accepted": 75,
+      "sold": 3000,
+      "wages": 8820000,
+      "spend": 9514000,
+      "profits": [
+        540000,
+        390000,
+        170010,
+        90000,
+        274000
+      ],
+      "price": [
+        4481,
+        3158
+      ],
+      "emptyDays": 0,
+      "volume": [
+        462,
+        428
+      ]
+    },
+    "outage": {
+      "received": 5,
+      "accepted": 5,
+      "sold": 950,
+      "wages": 5453700,
+      "spend": 3344000,
+      "profits": [
+        -961200,
+        -268000,
+        -285590,
+        -561900,
+        -771000
+      ],
+      "price": [
+        3430,
+        2268
+      ],
+      "emptyDays": 21,
+      "volume": [
+        584,
+        583
+      ]
+    },
+    "repeated": "8c3e23bd044d73adbf63f7f83dd0a71d70f95be0b41f736c001579f1e4456ecf"
+  },
+  "restoredRoute": 770
+}

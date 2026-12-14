@@ -3,14 +3,12 @@
 import hashlib
 import json
 import random
+from copy import deepcopy
 
-from abides_markets.messages.orderbook import OrderExecutedMsg
-from abides_markets.order_book import OrderBook
-from abides_markets.orders import LimitOrder, Side, TimeInForce
+from exchange import CLOSE, RESERVE, STOCKS, band, execute
 from freight import generate
 
 FIRMS = ["青禾农场", "远桥运输", "晨谷食品", "街角商店", "南岸工坊"]
-STOCKS = ["MILL", "LINK"]
 ISSUER = [2, 1]
 START = [4200, 2850]
 STYLE = ["基本面", "趋势", "消息", "逆向"]
@@ -19,7 +17,7 @@ TOWNS = ["北岭", "青石镇", "云港", "南岸", "新桥", "河湾", "东林"
 CAPITAL = 2000
 N = 100
 BANK = 105
-RULE = 1
+RULE = 2
 
 
 def sha(obj):
@@ -94,38 +92,33 @@ def create(seed=42):
     s["cash"][BANK] -= 1200000
     s["debt"][2] = 1200000
     s["supply"] = sum(s["cash"])
+    return upgrade(s)
+
+
+def upgrade(s):
+    """Use existing holdings at the prior close. Never mint shares or cash."""
+    if "investor" not in s:
+        value = sum(a * b for a, b in zip(s["people"][0]["shares"], s["prices"]))
+        s.update(
+            rule=RULE,
+            investor={
+                "manual": False,
+                "basis": value,
+                "gain": 0,
+                "since": s["day"],
+                "history": [],
+            },
+            exchange=None,
+            live=None,
+        )
     return s
 
 
-class BookAdapter:
-    """ABIDES-NG standalone event receiver. Pair both sides before settlement."""
-
-    mkt_open = 0
-    book_logging = None
-    stream_history = 0
-
-    def __init__(self):
-        self.current_time = 0
-        self.fills = []
-
-    def logEvent(self, *args, **kwargs):
-        pass
-
-    def send_message(self, recipient, msg, *args):
-        if isinstance(msg, OrderExecutedMsg):
-            o = msg.order
-            assert recipient == o.agent_id
-            self.fills.append((o.side, recipient, o.quantity, o.fill_price))
-
-
-def market(s, rng, pay):
-    trades = []
-    volumes = []
+def market(s, rng, pay, session):
+    plan = []
+    budget = [v - RESERVE for v in s["cash"][:N]]
     for j, symbol in enumerate(STOCKS):
-        owner = BookAdapter()
-        book = OrderBook(owner, symbol)
         close = s["prices"][j]
-        book.last_trade = close
         hist = s["tape"][-10:]
         past = hist[0]["price"][j] if hist else close
         f = ISSUER[j]
@@ -133,8 +126,7 @@ def market(s, rng, pay):
         fair = round(START[j] * (1 + max(-0.45, min(0.30, earnings / 95000))))
         order = list(range(N))
         rng.shuffle(order)
-        volume = 0
-        for i in order:
+        for rank, i in enumerate(order):
             p = s["people"][i]
             knows = p["aware"] == s["signalDay"] and s["signalDay"] > 0
             news = (
@@ -153,6 +145,8 @@ def market(s, rng, pay):
             jitter = rng.gauss(0, max(8, close * 0.022))
             draw = rng.random()
             qty = rng.randint(1, 3)
+            if i == 0 and s["investor"]["manual"]:
+                continue
             if draw > p["risk"] / 220:
                 p["reason"][j] = "观望"
                 continue
@@ -163,45 +157,22 @@ def market(s, rng, pay):
                 100,
                 round(close + valuation * 0.45 + (-1 if buy else 1) * close * 0.009),
             )
-            qty = min(qty, (s["cash"][i] - 50000) // limit if buy else p["shares"][j])
+            low, high = band(close)
+            limit = min(high, max(limit, low))
+            qty = min(qty, budget[i] // limit if buy else p["shares"][j])
             if qty <= 0:
                 p["reason"][j] = "保留生活费" if buy else "无可售持仓"
                 continue
             p["reason"][j] = (
                 "买入" if buy else "卖出"
             ) + f" {qty} 股 · 限价 {limit / 100:.2f}"
-            owner.current_time += 1
-            book.handle_limit_order(
-                LimitOrder(
-                    i,
-                    owner.current_time,
-                    symbol,
-                    qty,
-                    Side.BID if buy else Side.ASK,
-                    limit,
-                    order_id=s["day"] * 1000 + j * 100 + i,
-                    time_in_force=TimeInForce.DAY,
-                )
-            )
-            assert len(owner.fills) % 2 == 0
-            for x, y in zip(owner.fills[::2], owner.fills[1::2]):
-                assert x[2:] == y[2:] and x[0] != y[0]
-                buyer, seller = (x[1], y[1]) if x[0] == Side.BID else (y[1], x[1])
-                q, price = x[2:]
-                assert buyer != seller and s["people"][seller]["shares"][j] >= q
-                pay(buyer, seller, price * q, symbol)
-                s["people"][buyer]["shares"][j] += q
-                s["people"][seller]["shares"][j] -= q
-                trades.append([j, buyer, seller, q, price])
-                volume += q
-            owner.fills.clear()
-        s["prices"][j] = book.last_trade
-        volumes.append(volume)
-    s["trades"] = trades
-    return volumes
+            if buy:
+                budget[i] -= limit * qty
+            plan.append((rank, i, j, buy, limit, qty))
+    return execute(s, plan, pay, session)
 
 
-def step(s, row):
+def step(s, row, session=None):
     day = s["day"] = s["day"] + 1
     people = s["people"]
     cash = s["cash"]
@@ -341,8 +312,28 @@ def step(s, row):
             "price": s["prices"].copy(),
         }
     )
-    volume = market(s, random.Random(900000000 + day + s["seed"] * 1000000), pay)
+    volume = market(
+        s, random.Random(900000000 + day + s["seed"] * 1000000), pay, session
+    )
     s["tape"][-1].update(price=s["prices"].copy(), volume=volume)
+    report = s["exchange"]
+    s["tape"][-1]["ohlc"] = [
+        [q[k] for k in ("open", "high", "low", "last", "amount")]
+        for q in report["quotes"]
+    ]
+    if report["minute"] == CLOSE:
+        investor = s["investor"]
+        investor["history"].insert(
+            0,
+            {
+                "day": day,
+                "manual": investor["manual"],
+                "pnl": report["account"]["pnl"],
+                "orders": [o for o in report["orders"] if o["who"] == 0],
+                "fills": [x for x in report["fills"] if 0 in x[1:3]],
+            },
+        )
+        del investor["history"][30:]
     if day % 7 == 0:
         publish(
             "交易所周报",
@@ -352,14 +343,16 @@ def step(s, row):
     assert all(sum(p["shares"][j] for p in people) == CAPITAL for j in range(2))
 
 
-def advance(s, n):
+def advance(s, n, session=None):
+    if s["live"]:
+        raise ValueError("请先在交易所完成收盘")
     end = s["day"] + n
     trace = generate(s["stops"], ((end + 399) // 400) * 400)
     rows = trace["rows"]
     if sha(rows[: s["day"] + 1]) != s["traceHash"]:
         raise ValueError("货运历史与存档不一致")
     while s["day"] < end:
-        step(s, rows[s["day"] + 1])
+        step(s, rows[s["day"] + 1], session)
     s["traceHash"] = sha(rows[: end + 1])
     return s
 
@@ -375,3 +368,81 @@ def totals(s, start):
     d["emptyDays"] = sum(r["grain"] == 0 for r in series)
     d["volume"] = [sum(r["volume"][i] for r in series) for i in range(2)]
     return d
+
+
+def trading(s, m):
+    """Replay today's instructions against a copy of yesterday's settled state."""
+    op = m["op"]
+    live = s["live"]
+    if not live:
+        if op == "release" and s["investor"]["manual"]:
+            s["investor"]["manual"] = False
+            return s
+        if op != "open":
+            raise ValueError("请先开盘")
+        s["investor"]["manual"] = True
+        minute, commands = 630, []
+    else:
+        minute, commands = live["minute"], live["commands"].copy()
+        report = live["report"]
+        mine = [o for o in report["orders"] if o["who"] == 0 and o["left"]]
+        account = report["account"]
+        if op == "order":
+            j, qty, limit, buy = (m[k] for k in ("j", "qty", "limit", "buy"))
+            if (
+                any(type(v) is not int for v in (j, qty, limit))
+                or type(buy) is not bool
+                or j not in (0, 1)
+                or not 1 <= qty <= CAPITAL
+                or not 1 <= limit <= 10000000
+            ):
+                raise ValueError("请检查证券、方向、价格和整股数量")
+            low, high = band(s["prices"][j])
+            if not low <= limit <= high:
+                raise ValueError("限价超出前收盘价上下 10% 的范围")
+            if sum("cancel" not in c for c in commands) >= 100:
+                raise ValueError("当日最多 100 笔手动委托")
+            if buy and qty * limit > account["free"]:
+                raise ValueError("可用现金不足，已扣除挂单冻结和生活费")
+            if not buy and qty > account["available"][j]:
+                raise ValueError("可卖股数不足")
+            if any(
+                o["j"] == j
+                and o["buy"] != buy
+                and (limit >= o["limit"] if buy else limit <= o["limit"])
+                for o in mine
+            ):
+                raise ValueError("可能与自己的挂单成交，请先撤单")
+            commands.append(
+                {
+                    "id": (s["day"] + 1) * 1000 + 300 + len(commands),
+                    "minute": minute,
+                    "j": j,
+                    "qty": qty,
+                    "limit": limit,
+                    "buy": buy,
+                }
+            )
+        elif op == "cancel":
+            if type(m["id"]) is not int or not any(o["id"] == m["id"] for o in mine):
+                raise ValueError("该委托不可撤销")
+            commands.append({"minute": minute, "cancel": m["id"]})
+        elif op == "hour":
+            minute = min(CLOSE, minute + 60)
+        elif op == "close":
+            minute = CLOSE
+        else:
+            raise ValueError("交易时段已经开启")
+    session = {"minute": minute, "commands": commands}
+    s["live"] = None
+    trial = advance(deepcopy(s), 1, session)
+    report = trial["exchange"]
+    if live:
+        past = live["report"]["fills"]
+        if report["fills"][: len(past)] != past:
+            raise ValueError("成交记录与盘中存档不一致")
+    if minute == CLOSE:
+        trial["investor"]["history"][0]["commands"] = commands
+        return trial
+    s["live"] = dict(**session, report=report)
+    return s

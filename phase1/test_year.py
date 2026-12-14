@@ -9,7 +9,8 @@ from freight import generate
 from sim import advance, create, sha, step, totals
 
 if __name__ == "__main__":
-    out = Path(__file__).parent / "data"
+    out = Path(__file__).resolve().parents[1] / "phase2" / "data"
+    out.mkdir(parents=True, exist_ok=True)
     annual = generate([], 400, True)
     interrupted = generate([[31, 61]], 400, True)
     assert interrupted["rows"][:31] == annual["rows"][:31]

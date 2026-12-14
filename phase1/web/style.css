@@ -825,3 +825,28 @@ aside {
     max-width: 69px;
   }
 }
+#guide[hidden] {
+  display: none;
+}
+#guide {
+  font-size: 11px;
+  padding: 5px 7px;
+  color: #12674e;
+  background: #e2f2e4;
+  border: 1px solid #c6e1cc;
+}
+#guide:hover {
+  background: #cbedce;
+}
+@media (max-width: 580px) {
+  #guide {
+    padding: 3px 5px;
+    font-size: 10px;
+  }
+  .cityName {
+    font-size: 16px;
+  }
+  #status {
+    max-width: 210px;
+  }
+}

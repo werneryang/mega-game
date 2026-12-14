@@ -12,7 +12,7 @@ from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from freight import HERE, LAB
-from sim import RULE, advance, create, sha, totals
+from sim import RULE, advance, create, sha, totals, trading, upgrade
 
 
 def pack(obj):
@@ -44,9 +44,14 @@ class Universe:
                 self.record(self.active, self.world, 0)
 
     def record(self, name, s, i=None):
+        day = s["day"]
+        if i != 0 and s.get("live"):
+            h, m = divmod(s["live"]["minute"], 60)
+            name += f" · 盘中 {h:02}:{m:02}"
+            day += 1
         cur = self.db.execute(
             "INSERT OR REPLACE INTO saves VALUES(?,?,?,?,?)",
-            (i, name, s["day"], sha(s), pack(s)),
+            (i, name, day, sha(s), pack(s)),
         )
         return cur.lastrowid
 
@@ -58,9 +63,9 @@ class Universe:
             raise ValueError("存档不存在")
         name, h, data = rec
         state = unpack(data)
-        if state["rule"] != RULE or sha(state) != h:
+        if state["rule"] not in (1, RULE) or sha(state) != h:
             raise ValueError("存档版本或校验值不匹配")
-        return name, state
+        return name.split(" · 盘中 ")[0], upgrade(state)
 
     def update(self, name, s):
         with self.db:
@@ -85,6 +90,7 @@ class Universe:
         s = self.world
         return {
             "world": {**s, "tape": s["tape"][-90:]},
+            "revision": sha(s),
             "name": self.active,
             "speed": self.play,
             "error": self.error,
@@ -101,7 +107,13 @@ class Universe:
         self.error = ""
         self.play = 0
         s = self.world
-        if op == "play":
+        if op in ("open", "order", "cancel", "hour", "close", "release"):
+            if m.get("revision") != sha(s):
+                raise ValueError("行情或世界已更新，请刷新后核对")
+            self.update(self.active, trading(deepcopy(s), m))
+        elif s["live"] and op not in ("pause", "save", "load"):
+            raise ValueError("请先在交易所完成收盘")
+        elif op == "play":
             if m["rate"] not in [0, 1, 3, 7]:
                 raise ValueError("无效速度")
             self.play = m["rate"]
@@ -112,8 +124,11 @@ class Universe:
         elif op == "save":
             with self.db:
                 self.record("手动 · " + self.active, s)
-        elif op == "load":
-            name, world = self.read(int(m["id"]))
+        elif op in ("load", "fresh"):
+            if op == "fresh":
+                name, world = "新世界", advance(create(), 30)
+            else:
+                name, world = self.read(int(m["id"]))
             with self.db:
                 self.record("切换前 · " + self.active, s)
             self.update(
@@ -183,6 +198,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(u.view())
         static = {
             "/": ("index.html", "text/html"),
+            "/locale.js": ("locale.js", "text/javascript"),
+            "/market.js": ("market.js", "text/javascript"),
+            "/market.css": ("market.css", "text/css"),
             "/ui.js": ("ui.js", "text/javascript"),
             "/map.js": ("map.js", "text/javascript"),
             "/style.css": ("style.css", "text/css"),
@@ -190,7 +208,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in static:
             return self.send_error(404)
         file, kind = static[self.path]
-        self.reply((HERE / "web" / file).read_bytes(), kind)
+        content = (HERE / "web" / file).read_bytes()
+        if file == "index.html":
+            content = content.replace(b"<html ", b"<html data-native ", 1)
+        self.reply(content, kind)
 
     def do_POST(self):
         if (
