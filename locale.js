@@ -89,6 +89,11 @@ function matchesResident(p, i, query) {
 
 // Only translate the protocol fields intended for display.
 const messages = {
+  入住前: "Before move-in",
+  请检查角色设定: "Check the character settings.",
+  请检查角色姓名: "Check your character name.",
+  当前世界无法重新入住: "Load the pre-move save to choose another character.",
+  请检查日程: "Check your plans.",
   主世界: "Main world",
   初始世界: "Initial world",
   新世界: "New world",
@@ -194,7 +199,7 @@ function displayWorld(world) {
     ...world,
     people: world.people.map((p, i) => ({
       ...p,
-      name: romanName(i),
+      name: world.role?.look && world.role.id === i ? p.name : romanName(i),
       reason: p.reason.map(displayText),
       news: displayText(p.news),
     })),

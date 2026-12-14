@@ -78,11 +78,13 @@ const title = (a, b = "") =>
   '<div class="space"><h2>' + a + "</h2>" + b + "</div>";
 const chip = (a) => '<span class="chip">' + a + "</span>";
 const avatar = (i) =>
-  '<span class="avatar" style="background:' +
-  ["#e2efd3", "#ffe6cd", "#dcecef", "#efe3fa"][i % 4] +
-  '">' +
-  s.people[i].name[0] +
-  "</span>";
+  s.role?.id === i
+    ? portrait(s.role)
+    : '<span class="avatar" style="background:' +
+      ["#e2efd3", "#ffe6cd", "#dcecef", "#efe3fa"][i % 4] +
+      '">' +
+      s.people[i].name[0] +
+      "</span>";
 const back = (text = L("返回", "Back")) => btn("back", "← " + text, "", "back");
 function toast(x) {
   clearTimeout(timer);
@@ -282,6 +284,8 @@ function listPeople() {
   );
 }
 function pane() {
+  if (detail === "room" && s.role) return room();
+  if (detail === "study") return study();
   if (detail === "firm") {
     const f = s.firms[id],
       j = 2 - id;
@@ -373,6 +377,26 @@ function pane() {
     return (
       back() +
       title(p.name, avatar(id)) +
+      (!s.role
+        ? btn(
+            "life-pick",
+            L("扮演这位居民", "Play as this resident"),
+            id,
+            "enterMarket",
+          )
+        : id === playerId()
+          ? btn(
+              "life-room",
+              L("回到我的房间", "Return to my room"),
+              id,
+              "enterMarket",
+            )
+          : btn(
+              "life-visit",
+              L("安排拜访", "Plan a visit"),
+              id,
+              "enterMarket",
+            )) +
       row(L("社区", "District"), homes[p.home]) +
       row(L("工作", "Employer"), firms[p.job]) +
       row(L("今日工资", "Wages"), money(p.income)) +
@@ -567,7 +591,8 @@ function render(reset = false) {
     last.halted,
     !!data.speed,
     detail === "firm" ? id : -1,
-    detail === "person" ? id : -1,
+    detail === "person" ? id : detail === "room" ? playerId() : -1,
+    s.role ? { id: playerId(), ...appearance(s.role) } : null,
   );
   $("#metrics").innerHTML = [
     [
@@ -625,6 +650,7 @@ function render(reset = false) {
       ),
     )
     .join("");
+  lifeNavigation();
   $("#tabs").innerHTML = [
     L("总览", "Overview"),
     L("企业", "Firms"),
@@ -645,7 +671,7 @@ function render(reset = false) {
 }
 const browserMode = !document.documentElement.hasAttribute("data-native");
 const webGame = browserMode
-  ? import("./browser.mjs").then((m) => m.start())
+  ? import("./browser.mjs?v=life1").then((m) => m.start())
   : null;
 async function nativeAction(op, opts) {
   const res = await fetch(
@@ -834,8 +860,8 @@ document.onclick = async (e) => {
         L("两项试玩任务", "Two things to try") +
         "</h3><p>" +
         L(
-          "① 进入交易所，接管林小满的账户。点击盘口填价，买卖 1 股，然后收盘。",
-          "1. Open the exchange and take over Lin Xiaoman’s account. Click a quote, trade one share and close the session.",
+          "① 点击入住，自建角色或扮演居民。在房间安排一天，或进入交易所下单并收盘。",
+          "1. Move in as a new character or an existing resident. Plan your day or trade and close the session.",
         ) +
         "</p><p>" +
         L(
@@ -869,6 +895,7 @@ document.onclick = async (e) => {
     return;
   }
   if (!s) return;
+  if (a.startsWith("life-")) return lifeAction(a, i);
   if (a === "venue") {
     if (b.dataset.i) stock = i;
     return showMarket();
@@ -1006,11 +1033,9 @@ document.onclick = async (e) => {
   if (a === "load" || a === "fresh") {
     if (await act(a, { id: i })) {
       dialog.close();
-      detail = "";
-      tab = 0;
-      previous = [];
-      render(true);
-      toast(L("已进入 ", "Loaded ") + worldName(data.name));
+      enterView(s.role ? "room" : "");
+      if (a === "fresh") welcome();
+      else toast(L("已进入 ", "Loaded ") + worldName(data.name));
     }
   }
   if (a === "experiment" && (await act("pause"))) {
@@ -1135,6 +1160,7 @@ function switchLanguage() {
 applyLanguage();
 act().then(() => {
   if (data?.speed) speed = data.speed;
+  if (data) firstVisit();
   if (data?.durable === false)
     toast(
       L(

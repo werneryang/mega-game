@@ -1,6 +1,7 @@
 // Browser counterpart of sim.py. All transfers are integer cents.
+import { visit, finishDay } from "./resident.mjs";
 import { Random } from "./random.mjs";
-import { execute, instructions, close } from "./exchange.mjs";
+import { execute, instructions, close } from "./exchange.mjs?v=life1";
 
 const names = ["青禾农场", "远桥运输", "晨谷食品", "街角商店", "南岸工坊"];
 const wages = [2850, 2100, 3250, 3600, 2900];
@@ -100,15 +101,20 @@ function step(s, routes, session) {
     40 + Math.floor((60 * meals) / 100),
     100,
   ];
+  const actor = s.role?.id,
+    choice = s.role?.plan,
+    leave = choice && !choice.work ? actor : -1;
   const payroll = loads.map((load, j) => {
     let n = Math.floor((wages[j] * load) / 100);
-    credit(j, n * 20);
-    n = Math.min(n, Math.floor(cash[100 + j] / 20));
+    const staff = leave >= 0 && people[leave].job === j ? 19 : 20;
+    credit(j, n * staff);
+    n = Math.min(n, Math.floor(cash[100 + j] / staff));
     for (let i = j; i < 100; i += 5) {
-      pay(100 + j, i, n, "工资");
-      people[i].income = n;
+      const amount = i === leave ? 0 : n;
+      pay(100 + j, i, amount, "工资");
+      people[i].income = amount;
     }
-    return n * 20;
+    return n * staff;
   });
   const rng = new Random(s.seed * 1000000 + day),
     aware = people.map((p) => p.aware === s.signalDay);
@@ -124,7 +130,8 @@ function step(s, routes, session) {
       p.aware = s.signalDay;
       p.news = s.bulletin;
     }
-    if (sold < meals && cash[i] >= 2500) {
+    const personal = i === actor ? choice : null;
+    if (sold < meals && cash[i] >= 2500 && (!personal || personal.food)) {
       pay(i, 103, 2500, "食品");
       p.spend = 2500;
       sold++;
@@ -132,12 +139,15 @@ function step(s, routes, session) {
     const wealth = cash[i] + sum(p.shares.map((v, j) => v * s.prices[j]));
     const appetite =
       0.14 + (0.49 * p.income) / 3250 + (0.17 * (wealth - 300000)) / 200000;
-    if (rng.draw() < appetite * (p.spend ? 1 : 0.45) && cash[i] > 65000) {
+    const service =
+      rng.draw() < appetite * (p.spend ? 1 : 0.45) && cash[i] > 65000;
+    if (personal ? personal.service && cash[i] >= 950 : service) {
       pay(i, 104, 950, "服务");
       p.spend += 950;
       services++;
     }
   }
+  visit(s);
   debt.forEach((d, j) => {
     const charge = Math.min(cash[100 + j], Math.floor(d / 3000));
     pay(100 + j, 105, charge, "利息");
@@ -182,6 +192,7 @@ function step(s, routes, session) {
     price: s.prices.slice(),
   });
   execute(s, pay, session);
+  if (s.exchange.minute === close) finishDay(s);
   if (day % 7 === 0)
     publish(
       "交易所周报",
