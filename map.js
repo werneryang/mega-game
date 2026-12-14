@@ -17,6 +17,7 @@ const city = (() => {
   let cargo = [],
     stopped = false,
     running = false,
+    population = 100,
     current = -1;
   const rng = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const P = (u, v) => [500 + (u - v) * 47, 357 + (u + v) * 23.5],
@@ -555,7 +556,7 @@ const city = (() => {
       vehicle(x, y, stopped ? "#a8998e" : "#f8c54e", false, 0.88);
     }
     pedestrians = [];
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < population; i++) {
       let u = ((i * 3.73 + walk) % 21) - 10.5,
         v = [-7.5, -2.5, 7.5][i % 3];
       let [x, y] = P(u, v + (i % 2 ? 0.43 : -0.43));
@@ -653,7 +654,8 @@ const city = (() => {
       fit();
     },
     refreshLabels: fit,
-    update(row, halt, run, i, person, role) {
+    update(row, halt, run, i, person, role, count = 100) {
+      population = count;
       actor = role;
       selected = person;
       cargo = row;
