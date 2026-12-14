@@ -6,6 +6,10 @@ try {
 } catch {
   // Private browsing may disable storage. Switching still works in this tab.
 }
+// A language-specific directory link takes precedence over a previous visit.
+const entryLanguage = new URLSearchParams(location.search).get("lang");
+const linkedLanguage = ["zh", "en"].includes(entryLanguage);
+if (linkedLanguage) english = entryLanguage === "en";
 const L = (zh, en) => (english ? en : zh);
 const companyNames = [
   "青禾农场",
