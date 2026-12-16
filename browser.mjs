@@ -1,7 +1,12 @@
-import { defaultAway, elapsed, settings, simulateAway } from "./offline.mjs";
-import { initialize } from "./society.mjs";
+import {
+  defaultAway,
+  elapsed,
+  settings,
+  simulateAway,
+} from "./offline.mjs?v=city2";
+import { initialize } from "./society.mjs?v=city2";
 import { join, plan } from "./resident.mjs?v=away1";
-import { advance, arm, trading } from "./engine.mjs?v=away1";
+import { advance, arm, trading } from "./engine.mjs?v=city2";
 
 // The live world (key 0) and newly created saves commit atomically. An old tab
 // cannot replace a newer revision written by another tab in this browser.

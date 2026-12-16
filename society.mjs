@@ -74,7 +74,7 @@ export function decide(s) {
     };
   });
 }
-export function wants(m, c, draw, cash) {
+export function wants(m, c, draw, cash, active) {
   const score =
     46 -
     17 * m.thrift +
@@ -82,7 +82,8 @@ export function wants(m, c, draw, cash) {
     23 * (c.focus === 3) -
     24 * (c.focus === 0) -
     2 * m.stress;
-  return cash > 50000 + 20000 * m.thrift && draw * 100 < score;
+  const adjustment = active ? 20 + floor((cash - 200000) / 3500) : 0;
+  return cash > 50000 + 20000 * m.thrift && draw * 100 < score + adjustment;
 }
 export function socialize(s, choices) {
   const informed = s.people.map((p) => p.aware === s.signalDay);

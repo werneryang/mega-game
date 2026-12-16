@@ -410,6 +410,9 @@ function pane() {
       row(L("工作", "Employer"), firms[p.job]) +
       row(L("今日工资", "Wages"), money(p.income)) +
       row(L("今日消费", "Spending"), money(p.spend)) +
+      (p.idleDays == null
+        ? ""
+        : row(L("连续无成交天数", "Days without a fill"), p.idleDays)) +
       row(L("可用现金", "Cash"), money(s.cash[id])) +
       row(
         L("总资产", "Total assets"),
@@ -480,6 +483,7 @@ function pane() {
       row(L("实际供餐", "Meals sold"), last.sold + L(" 份", " meals")) +
       row(L("食品库存", "Food stock"), last.grain + L(" 份", " meals")) +
       row(L("全社会现金", "Cash in circulation"), money(s.supply)) +
+      group(L("城市健康", "City health"), healthRows(last, row)) +
       group(
         L("居民消费 · 近 30 日", "Spending · 30 days"),
         '<div class="chart">' +
@@ -684,7 +688,7 @@ function render(reset = false) {
 }
 const browserMode = !document.documentElement.hasAttribute("data-native");
 const webGame = browserMode
-  ? import("./browser.mjs?v=away1").then((m) => m.start())
+  ? import("./browser.mjs?v=city2").then((m) => m.start())
   : null;
 async function nativeAction(op, opts) {
   const res = await fetch(

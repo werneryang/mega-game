@@ -1,5 +1,14 @@
 // Browser counterpart of sim.py. All transfers are integer cents.
-import { decide, learn, socialize, wants } from "./society.mjs";
+import {
+  meal,
+  servicePrice,
+  fullShift,
+  loanLimit,
+  maintenance,
+  monitor,
+  procurement,
+} from "./economy.mjs";
+import { decide, learn, socialize, wants } from "./society.mjs?v=city2";
 import { visit, finishDay } from "./resident.mjs?v=away1";
 import { Random } from "./random.mjs";
 import { execute, instructions, close } from "./exchange.mjs?v=away1";
@@ -39,7 +48,8 @@ function step(s, routes, session) {
   const day = ++s.day,
     { cash, people, debt } = s,
     halted = held(s, day),
-    prior = s.tape.at(-1);
+    prior = s.tape.at(-1),
+    active = !!people[0].mind && (session?.economy ?? true);
   s.route = route(s, routes);
   s.journal = [];
   function pay(a, b, n, k) {
@@ -56,7 +66,7 @@ function step(s, routes, session) {
     const n = Math.min(
       Math.max(need, 300000),
       cash[105],
-      Math.max(0, 5000000 - debt[i]),
+      Math.max(0, loanLimit - debt[i]),
     );
     pay(105, 100 + i, n, "授信");
     debt[i] += n;
@@ -72,21 +82,42 @@ function step(s, routes, session) {
     publish("粮运线临时停运", "车队暂停发车，工厂将消耗现有库存。", -1);
   if (!halted && prior?.halted)
     publish("粮运线恢复通行", "车队恢复运行，实际到货仍需时间。", 1);
-  const q = s.route[1];
-  credit(2, q * 52000);
-  const accepted = Math.min(q, Math.floor(cash[102] / 52000));
-  pay(102, 100, accepted * 30000, "购粮");
-  pay(102, 101, accepted * 22000, "运费");
-  s.grain += accepted * 50;
+  let q = s.route[1],
+    extra = 0,
+    wholesale = 1750,
+    accepted,
+    purchase;
+  if (active) {
+    ({ accepted, extra, wholesale, purchase } = procurement(
+      s,
+      q,
+      halted,
+      pay,
+      credit,
+    ));
+    q += extra;
+  } else {
+    credit(2, q * 52000);
+    accepted = Math.min(q, Math.floor(cash[102] / 52000));
+    pay(102, 100, accepted * 30000, "购粮");
+    pay(102, 101, accepted * 22000, "运费");
+    s.grain += accepted * 50;
+  }
   if (q)
     publish(
       "食品厂收到 " + q + " 吨粮食",
       "晨谷采购 " + accepted + " 吨，可加工 " + accepted * 50 + " 份食品。",
     );
-  credit(3, 175000);
-  const meals = Math.min(100, s.grain, Math.floor(cash[103] / 1750));
-  s.grain -= meals;
-  pay(103, 102, meals * 1750, "批发");
+  const available = Math.min(100, s.grain);
+  credit(3, (active ? available : 100) * wholesale);
+  const reserve = active ? wages[3] * 20 : 0;
+  const prepaid = Math.min(
+    available,
+    Math.floor(Math.max(0, cash[103] - reserve) / wholesale),
+  );
+  const meals = active ? available : prepaid;
+  pay(103, 102, prepaid * wholesale, "批发");
+  if (!active) s.grain -= meals;
   if (meals < 100 && (!prior || prior.meals === 100))
     publish(
       "晨谷食品缩班",
@@ -106,11 +137,16 @@ function step(s, routes, session) {
     choice = s.role?.plan,
     leave = choice && !choice.work ? actor : -1;
   const choices = decide(s);
+  let workshopStaff, used, consumed, jobs;
+  const rates = [];
   const payroll = loads.map((load, j) => {
-    let n = Math.floor((wages[j] * load) / 100);
+    const base = active ? Math.max(fullShift, wages[j]) : wages[j];
+    let n = Math.floor((base * load) / 100);
+    rates.push(n);
     let staff = leave >= 0 && people[leave].job === j ? 19 : 20;
     if (choices)
       staff = choices.filter((c, i) => people[i].job === j && c.work).length;
+    if (j === 4) workshopStaff = staff;
     credit(j, n * staff);
     n = Math.min(n, Math.floor(cash[100 + j] / Math.max(1, staff)));
     for (let i = j; i < 100; i += 5) {
@@ -123,6 +159,7 @@ function step(s, routes, session) {
   const rng = new Random(s.seed * 1000000 + day),
     aware = people.map((p) => p.aware === s.signalDay);
   let sold = 0,
+    unaffordable = 0,
     services = 0;
   for (const i of rng.shuffled(100)) {
     const p = people[i];
@@ -135,26 +172,42 @@ function step(s, routes, session) {
       p.news = s.bulletin;
     }
     const personal = i === actor ? choice : null;
-    if (sold < meals && cash[i] >= 2500 && (!personal || personal.food)) {
-      pay(i, 103, 2500, "食品");
-      p.spend = 2500;
+    const wantsMeal = !personal || personal.food;
+    if (wantsMeal && sold < meals && cash[i] < meal) unaffordable++;
+    if (wantsMeal && sold < meals && cash[i] >= meal) {
+      pay(i, 103, meal, "食品");
+      p.spend = meal;
       sold++;
+      if (sold > prepaid) pay(103, 102, wholesale, "代销结算");
     }
     const wealth = cash[i] + sum(p.shares.map((v, j) => v * s.prices[j]));
     const appetite =
       0.14 + (0.49 * p.income) / 3250 + (0.17 * (wealth - 300000)) / 200000;
     const draw = rng.draw();
     const service = choices
-      ? wants(p.mind, choices[i], draw, cash[i])
+      ? wants(p.mind, choices[i], draw, cash[i], active)
       : draw < appetite * (p.spend ? 1 : 0.45) && cash[i] > 65000;
-    if (personal ? personal.service && cash[i] >= 950 : service) {
-      pay(i, 104, 950, "服务");
-      p.spend += 950;
+    if (personal ? personal.service && cash[i] >= servicePrice : service) {
+      pay(i, 104, servicePrice, "服务");
+      p.spend += servicePrice;
       services++;
     }
   }
   if (choices) socialize(s, choices);
   else visit(s);
+  if (active) {
+    used = Math.max(prepaid, sold);
+    consumed = Math.floor((s.stockCost * used) / Math.max(1, s.grain));
+    s.stockCost -= consumed;
+    s.grain -= used;
+    jobs = maintenance(
+      s,
+      pay,
+      workshopStaff,
+      services,
+      rates[4] * workshopStaff,
+    );
+  }
   debt.forEach((d, j) => {
     const charge = Math.min(cash[100 + j], Math.floor(d / 3000));
     pay(100 + j, 105, charge, "利息");
@@ -169,7 +222,12 @@ function step(s, routes, session) {
   const flows = s.journal.filter((r) => !["授信", "还本"].includes(r[3]));
   s.firms = names.map((name, i) => {
     let rev = 0,
-      cost = i === 2 ? (meals - accepted * 50) * 1040 : 0;
+      cost =
+        i === 2
+          ? active
+            ? consumed - purchase
+            : (meals - accepted * 50) * 1040
+          : 0;
     for (const [a, b, n] of flows) {
       if (a === 100 + i) cost += n;
       if (b === 100 + i) rev += n;
@@ -194,13 +252,25 @@ function step(s, routes, session) {
     grain: s.grain,
     profits: s.firms.map((f) => f.profit),
     wages: sum(payroll),
-    spend: sold * 2500 + services * 950,
+    spend: sold * meal + services * servicePrice,
     reach: people.filter((p) => p.aware === s.signalDay && p.aware > 0).length,
     price: s.prices.slice(),
   });
+  if (active)
+    Object.assign(s.tape.at(-1), { population: 100, used, wholesale });
   execute(s, pay, session);
   if (s.exchange.minute === close) {
     if (choices) learn(s, choices);
+    if (active)
+      monitor(
+        s,
+        choices,
+        rates,
+        extra,
+        jobs,
+        Math.max(0, sold - prepaid),
+        unaffordable,
+      );
     finishDay(s);
   }
   if (day % 7 === 0)
@@ -230,6 +300,7 @@ export function advance(s, n, routes) {
 export function trading(s, m, routes) {
   const session = instructions(s, m);
   if (!session) return s;
+  session.economy = s.live ? (s.live.economy ?? false) : true;
   const past = s.live?.report.fills || [];
   s.live = null;
   const trial = structuredClone(s);

@@ -239,6 +239,41 @@ function room() {
       : "")
   );
 }
+// The shared city shows aggregate indicators only, never personal balances.
+function healthRows(day, line) {
+  const h = day.health;
+  if (!h)
+    return (
+      "<p>" +
+      L("下一次收盘后开始统计。", "Tracking starts at the next close.") +
+      "</p>"
+    );
+  const pair = (a, b) => a + " / " + b;
+  return (
+    line(L("售餐 / 备餐", "Sold / offered"), pair(day.sold, day.meals)) +
+    line(
+      L("未买到餐 / 其中缺钱", "Missed / short of cash"),
+      pair(h.missed, h.unaffordable),
+    ) +
+    line(L("连续停供天数", "Days without sales"), h.outage) +
+    line(L("工资不足人数", "Underpaid workers"), h.cuts) +
+    line(L("贷款到顶企业", "At credit limit"), h.atLimit + " / 5") +
+    line(L("有债且现金不足还本", "Debt above cash"), h.exposed + " / 5") +
+    line(
+      L("连续 30 天无成交人数", "No fills for 30 days"),
+      h.samples < 30 ? L("统计中", "Tracking") : h.idle,
+    ) +
+    line(
+      L("车队 / 补运（吨）", "Fleet / extra (t)"),
+      pair(day.received - h.extra, h.extra),
+    ) +
+    line(
+      L("代销餐数 / 维护单数", "Consigned / repairs"),
+      pair(h.consigned, h.maintenance),
+    ) +
+    line(L("MILL / LINK 成交股数", "MILL / LINK volume"), pair(...day.volume))
+  );
+}
 function study() {
   const rows = t.slice(-30);
   return (
@@ -257,6 +292,7 @@ function study() {
           "link",
         )
       : "") +
+    group(L("城市健康", "City health"), healthRows(last, row)) +
     societyPanel() +
     group(
       L("工资与消费", "Wages and spending"),
@@ -739,6 +775,12 @@ function awayReport(offset = 0) {
             L("停运 / 供餐不足天数", "Shutdown / shortage days"),
             r.halted + " / " + r.short,
           ) +
+          (r.missed == null
+            ? ""
+            : row(
+                L("缺餐 / 减薪人次", "Missed meals / pay cuts"),
+                r.missed + " / " + r.cuts,
+              )) +
           row(L("居民拜访", "Resident visits"), r.visits) +
           codes
             .map((code, j) =>

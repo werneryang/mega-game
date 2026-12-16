@@ -1,5 +1,5 @@
 // The browser advances a private copy. The caller commits it and its backup together.
-import { advance } from "./engine.mjs?v=away1";
+import { advance } from "./engine.mjs?v=city2";
 export const defaultAway = { minutes: 10, goal: -1 };
 export const limit = 1008;
 export function settings(minutes, goal) {
@@ -52,6 +52,8 @@ export async function simulateAway(old, routes, period, goal) {
     goal,
     prices: old.prices.slice(),
     short: 0,
+    missed: 0,
+    cuts: 0,
     halted: 0,
     wages: 0,
     spend: 0,
@@ -78,6 +80,8 @@ export async function simulateAway(old, routes, period, goal) {
     advance(world, 1, routes);
     const r = world.tape.at(-1);
     report.short += Number(r.meals < 100);
+    report.missed += r.health.missed;
+    report.cuts += r.health.cuts;
     report.halted += Number(r.halted);
     report.wages += r.wages;
     report.spend += r.spend;

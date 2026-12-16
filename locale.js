@@ -114,6 +114,8 @@ const messages = {
   购粮: "Grain",
   运费: "Freight",
   批发: "Wholesale",
+  代销结算: "Consignment",
+  设备维护: "Maintenance",
   工资: "Wages",
   食品: "Food",
   服务: "Services",
